@@ -158,6 +158,33 @@ jobs:
         run: |
           nix shell --inputs-from . nixpkgs#bash nixpkgs#gawk nixpkgs#jq --command \
             bash .github/scripts/name-overlay-failures.sh gibson "$RUNNER_TEMP/build.log"
+      # Flake input sources, so later runs load them from attic instead of
+      # their forge: Nix substitutes a locked input (one with a narHash)
+      # before fetching it, so an outage at GitHub, gitlab.gnome.org etc.
+      # can't fail a run for inputs CI has fetched before. Pushes only the
+      # inputs this run fetched, even when the build failed. nix-secrets
+      # stays out of the cache.
+      - name: Push flake input sources to attic
+        if: always() && steps.build.outcome != 'skipped'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          ATTIC_TOKEN: ${{ secrets.TS_CI_ATTIC_PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          # --dry-run only computes the locked paths; it fetches nothing
+          nix flake archive --dry-run --json . \
+            | nix run --inputs-from . nixpkgs#jq -- -r \
+                '.inputs | del(."nix-secrets") | .. | objects | .path? // empty' \
+            | sort -u \
+            | while read -r p; do if [ -e "$p" ]; then echo "$p"; fi; done \
+            > "$RUNNER_TEMP/input-sources.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/input-sources.txt") input sources to push"
+          if [ -s "$RUNNER_TEMP/input-sources.txt" ]; then
+            nix run --inputs-from . nixpkgs#attic-client -- login home http://${{ env.ATTIC_HOST }}:8080 "$ATTIC_TOKEN"
+            xargs nix run --inputs-from . nixpkgs#attic-client -- push home:home-cache -j 1 \
+              < "$RUNNER_TEMP/input-sources.txt"
+          fi
       # What the build left free on /, after the background cleanup and any
       # min-free collection. If this gets near zero, the build needs more
       # room than the runner has.
@@ -243,6 +270,33 @@ jobs:
         run: |
           nix shell --inputs-from . nixpkgs#bash nixpkgs#gawk nixpkgs#jq --command \
             bash .github/scripts/name-overlay-failures.sh macbook "$RUNNER_TEMP/build.log"
+      # Flake input sources, so later runs load them from attic instead of
+      # their forge: Nix substitutes a locked input (one with a narHash)
+      # before fetching it, so an outage at GitHub, gitlab.gnome.org etc.
+      # can't fail a run for inputs CI has fetched before. Pushes only the
+      # inputs this run fetched, even when the build failed. nix-secrets
+      # stays out of the cache.
+      - name: Push flake input sources to attic
+        if: always() && steps.build.outcome != 'skipped'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          ATTIC_TOKEN: ${{ secrets.TS_CI_ATTIC_PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          # --dry-run only computes the locked paths; it fetches nothing
+          nix flake archive --dry-run --json . \
+            | nix run --inputs-from . nixpkgs#jq -- -r \
+                '.inputs | del(."nix-secrets") | .. | objects | .path? // empty' \
+            | sort -u \
+            | while read -r p; do if [ -e "$p" ]; then echo "$p"; fi; done \
+            > "$RUNNER_TEMP/input-sources.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/input-sources.txt") input sources to push"
+          if [ -s "$RUNNER_TEMP/input-sources.txt" ]; then
+            nix run --inputs-from . nixpkgs#attic-client -- login home http://${{ env.ATTIC_HOST }}:8080 "$ATTIC_TOKEN"
+            xargs nix run --inputs-from . nixpkgs#attic-client -- push home:home-cache -j 1 \
+              < "$RUNNER_TEMP/input-sources.txt"
+          fi
       # Only what CI built: attic skips paths signed by the cache's upstream
       # (cache.nixos.org), which machines fetch from there. Those were
       # 75-88% of push time over the tailnet, and both failed uploads seen.
