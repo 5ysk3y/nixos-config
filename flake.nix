@@ -15,6 +15,13 @@
     # features/core/system/overlays/_overlay-entries.nix.
     nixpkgs-qtwebengine.url = "github:NixOS/nixpkgs/64da148f5344e4cdc5b7d83d693b662eb834611b";
 
+    # Temporary: last week's nixos-unstable, for macbook's linux-builder VM
+    # only. Hydra has no cached darwin.linux-builder-vz (initrd for kernel
+    # 6.18.65) at the locked nixpkgs, and a darwin machine can't build that
+    # aarch64-linux initrd itself. Remove alongside the `linux-builder-vz`
+    # entry in hosts/personal/macbook/overlays/overlay-entries.nix.
+    nixpkgs-linux-builder.url = "github:NixOS/nixpkgs/0bb8272318b4ca41bf0edc6224df3e3e3046b70d";
+
     # nix-darwin / mac related
     nix-darwin.url = "github:LnL7/nix-darwin";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
