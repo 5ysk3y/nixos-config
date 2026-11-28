@@ -101,7 +101,7 @@ let
   );
 
   # Idle sleep. From 08:00 to midnight, when the PC may be used again soon,
-  # suspend first and hibernate after HibernateDelaySec (./_nixos.nix).
+  # suspend first and hibernate at midnight (./_nixos.nix).
   # Overnight, hibernate straight away, since it draws less power than
   # suspend and nobody is likely to wake it before morning.
   idleSleep = pkgs.writeShellScript "hypr-idle-sleep" ''

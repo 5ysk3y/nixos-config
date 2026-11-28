@@ -8,10 +8,33 @@
 
   services.displayManager.defaultSession = "hyprland";
 
-  # hypridle suspends with suspend-then-hibernate during the day
-  # (./_hypridle.nix). A short break wakes from RAM in a second, and a long
-  # absence still ends up hibernated, with the RAM powered off.
+  # hypridle suspends with suspend-then-hibernate from 08:00 to midnight
+  # (./_hypridle.nix). A suspend in those hours should stay in RAM until
+  # midnight, so any return during the day wakes in a second. Overnight the
+  # PC hibernates, with the RAM powered off. systemd only takes a fixed
+  # HibernateDelaySec. So before each sleep, this service writes a runtime
+  # setting with the time left until midnight, which systemd-sleep reads
+  # when the sleep starts. A suspend-then-hibernate started overnight by
+  # hand hibernates after a minute. The 2h here is only the fallback if the
+  # service fails.
   systemd.sleep.settings.Sleep.HibernateDelaySec = "2h";
+  systemd.services.hibernate-at-midnight = {
+    description = "Hibernate a suspend at midnight";
+    wantedBy = [ "sleep.target" ];
+    before = [ "sleep.target" ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      now=$(date +%s)
+      if [ "$(date +%-H)" -lt 8 ]; then
+        delay=60
+      else
+        delay=$(( $(date -d 'tomorrow 00:00' +%s) - now ))
+      fi
+      mkdir -p /run/systemd/sleep.conf.d
+      printf '[Sleep]\nHibernateDelaySec=%ss\n' "$delay" \
+        > /run/systemd/sleep.conf.d/50-hibernate-at-midnight.conf
+    '';
+  };
 
   # No X server: Hyprland and the SDDM greeter (kwin) are Wayland, and X11
   # apps run under XWayland. services.libinput defaults to
