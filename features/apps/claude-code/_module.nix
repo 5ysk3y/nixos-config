@@ -131,18 +131,55 @@ in
         - Write for someone who hasn't read the diff: say what a thing is
           before what was wrong with it, and don't leave them to connect
           the dots.
-        - Why is a short story in two to four sentences: the problem, then
-          how this change fixes it. Each sentence follows from the one
-          before. Never state a fact without saying why it matters.
+        - Frame the commit around why the user made the change. Take it
+          from what they asked for in the conversation, or from the branch's
+          description (`git config branch.<name>.description`), in their
+          words where they fit. The diff only says what changed. State it
+          as the reason, never as "the user wanted".
+        - Why is a short story in one to four sentences, as long as the
+          change's stakes call for. A cosmetic or small change needs only
+          one or two. Give the problem, then what made it hard if anything,
+          then how this change does it. Never state a fact without saying
+          why it matters.
+        - Make each sentence after the first open by pointing back at the
+          one before ("Achieving this", "That happens because", "This
+          change"). Never start a sentence on a subject the reader hasn't
+          been led to. A sentence may carry its own reason or result,
+          joined with "as", "because", "which" or "therefore". If a
+          sentence could be moved without the others noticing, rewrite it.
+        - These are the user's own commits, so "I" and "my" are fine where
+          they read naturally.
+        - The shape of a good Why, from another change: "The laptop
+          suspends whenever its lid closes, even when it's plugged into a
+          monitor at the desk. Stopping that from Hyprland isn't reliable,
+          as logind acts on the lid switch before Hyprland sees it. This
+          change tells logind to ignore the lid while on external power,
+          therefore keeping the laptop awake at the desk." Follow its
+          shape, not its words.
+        - Keep the Why on the change's goal and its main technology, and
+          open with what the change is for. Bring in a detail only if the
+          reader needs it to see why the change works the way it does.
+          Where old commands ran, which units changed and similar
+          mechanics belong in What.
+        - Write the Why the way you'd explain the change out loud to a
+          colleague, not as a summary of facts gathered from the diff.
+        - The subject's summary is a plain English phrase saying what the
+          change does for the user, not how it works.
         - Side fixes go in What as bullets, not in Why.
-        - One idea per sentence, in plain words. Don't chain clauses with
-          colons, semicolons or "so".
+        - Plain words. Don't join clauses with colons or semicolons.
         - What bullets are short, ideally one line: the option, file or
           package, then the change in plain words.
+        - Call each thing by its plain, usual name, or by the actual
+          option, unit or file name. Don't make up labels or borrow
+          informal ones from code comments.
+        - Every word must be technically accurate and every sentence
+          grammatical. Leave out words that hint at a contrast the message
+          doesn't explain, such as "itself", "now" or "again".
         - Leave out anything a reader would delete: how the change was
           verified, internal mechanics, restatements.
-        - Notes holds only what someone needs before or after switching,
-          in a sentence or two.
+        - Notes holds only a real caveat for before or after switching (a
+          manual step, a breaking change), in a sentence or two. Leave it
+          out otherwise. How to check a service is running is not one.
       '';
 
       settings = {
