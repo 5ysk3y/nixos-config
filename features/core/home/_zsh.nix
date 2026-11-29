@@ -68,12 +68,24 @@ in
         fi
       }
 
-      # commit-msg [--amend|-a]: have Claude fill in .github/gitmessage for the
-      # staged changes, open it in the editor, and credit Claude with one
-      # Co-authored-by trailer. Only commits made this way get the trailer.
+      # commit-msg [--amend|-a] ["intent"]: have Claude fill in
+      # .github/gitmessage for the staged changes, open it in the editor, and
+      # credit Claude with one Co-authored-by trailer. Only commits made this
+      # way get the trailer. The intent says in your words why you made the
+      # change. Without one, the branch's description (git newpr asks for
+      # it) stands in.
       commit-msg() {
-        local amend=false
-        [[ "$1" == "--amend" || "$1" == "-a" ]] && amend=true
+        local amend=false intent="" branch
+        while (( $# )); do
+          case $1 in
+            --amend|-a) amend=true ;;
+            *) intent=$1 ;;
+          esac
+          shift
+        done
+        if [[ -z $intent ]] && branch=$(git symbolic-ref --quiet --short HEAD); then
+          intent=$(git config "branch.$branch.description")
+        fi
 
         if $amend && ! git rev-parse --verify HEAD >/dev/null 2>&1; then
           echo "commit-msg --amend: no existing commit to amend" >&2
@@ -98,19 +110,29 @@ in
           "- type is one of the template's types."
           "- scope is the host name, the features/ directory name, or the repo area (flake, ci, bootstrap, pkgs, githooks). Reuse a scope from the recent subjects below where one fits; leave out the scope and its parentheses if none does."
           "- Imperative mood, lowercase first letter, no full stop."
+          "- The summary is a plain English phrase that reads naturally after 'This commit will'. Say what the change does for the user, not how it works (e.g. 'keep the laptop awake while it is plugged in')."
           "- Aim for 65 characters or fewer, and never more than 72 in total: GitHub adds the PR number when merging."
           ""
           "Body: one blank line after the subject, every line wrapped at 72 characters, and one blank line between sections. Put each section heading (Why:, What:, Notes:) on a line of its own, as plain text without the template's # markers, with the section's text starting on the next line. Leave out the template's comment lines."
-          "- Why: a short story in two to four sentences: what the thing is, what was wrong with it or missing, then how this change fixes it. Each sentence follows from the one before; never state a fact without saying why it matters. Side fixes don't belong here: they're bullets in What."
+          "- Why: a short story in one to four sentences, as long as the change's stakes call for: a cosmetic or small change needs only one or two. Say what the thing is and what was wrong or missing, then what made it hard, if anything, then how this change does it. Side fixes don't belong here: they're bullets in What."
+          "- Make each sentence after the first open by pointing back at the one before it, with a phrase like 'Achieving this', 'That happens because' or 'This change'. Never start a sentence on a new subject the reader hasn't been led to. A sentence may carry its own reason or result, joined with 'as', 'because', 'which' or 'therefore'. Read the paragraph through before answering. If any sentence could be moved without the others noticing, rewrite it."
+          "- These are the author's own commits, so 'I' and 'my' are fine where they read naturally."
+          "- The shape of a good Why, from a different change: 'The laptop suspends whenever its lid closes, even when it's plugged into a monitor at the desk. Stopping that from Hyprland isn't reliable, as logind acts on the lid switch before Hyprland sees it. This change tells logind to ignore the lid while on external power, therefore keeping the laptop awake at the desk.' Follow its shape, not its words."
+          "- Keep the Why on the change's goal and its main technology. Open with what the change is for. Bring in a detail only if the reader needs it to see why the change works the way it does. Where old commands used to run, which units were touched and similar mechanics belong in What, not Why."
+          "- Write the Why the way you'd explain the change out loud to a colleague: plain, natural sentences that one person would actually say, not a summary of facts gathered from the diff."
           "- What: one short bullet per change, ideally one line: the option, file or package, then the change in plain words. Leave the section out when there's a single change the subject already describes. When a bullet wraps, indent the continuation by 2 spaces so it lines up under the text."
-          "- Notes: only what someone needs to know before or after switching, in a sentence or two. Only suggest checks that apply to this repo's hosts. Leave it out if there's nothing to say."
+          "- Notes: only what someone needs to know before or after switching, in a sentence or two. Only suggest checks that apply to this repo's hosts. Leave it out unless there's a real caveat: a manual step, a breaking change or something that behaves differently after switching. How to check a service is running is not one."
           ""
           "Style:"
+          "- If the context starts with the author's intent, that is why they made the change. Base the subject and Why on it, in their words where they fit, rather than on your own reading of the diff. The diff only tells you what changed. State it as the reason for the change. Never write 'the author wanted' or 'the user asked'."
           "- Write for someone who hasn't read the diff: say what a thing is before what was wrong with it, and let them follow along without connecting the dots themselves."
-          "- One idea per sentence, in plain words. Don't chain clauses with colons, semicolons or 'so'."
+          "- Plain words. Don't join clauses with colons or semicolons."
           "- Be brief. Leave out anything a reader would delete: how the change was verified, internal mechanics they don't need, restatements."
           "- Don't say the same thing in Why and What."
           "- Describe only what the diff does: don't present code it leaves unchanged as changed, in the subject or the body."
+          "- Call each thing by its plain, usual name, or by the actual option, unit or file name. Don't make up labels, and don't borrow informal ones from code comments: say 'the blue', not 'the desk colour'."
+          "- Every word must be technically accurate. Leave out words that hint at a contrast or a history the message doesn't explain, such as 'itself', 'now' or 'again'. Keep one only if the sentence says what it contrasts with (e.g. 'the server sets the blue at startup, replacing the Hyprland command')."
+          "- Every sentence and bullet must be grammatical, correct English. Read each one on its own before answering."
           "- Never reference PRs, issues or commits in a form GitHub links: no #123, no owner/repo#123, no GitHub URLs, even when the recent subjects or the diff contain them. Describe earlier changes in words, or name an upstream change as plain text without a # (e.g. nixpkgs PR 586820)."
         )
 
@@ -133,6 +155,9 @@ in
         context=$(printf 'Recent commit subjects:\n%s\n\n%s' \
           "$(git log -20 --format=%s 2>/dev/null | sed -E 's/ \(#[0-9]+\)$//')" \
           "$context")
+        if [[ -n $intent ]]; then
+          context=$(printf "Author's intent, in their words:\n%s\n\n%s" "$intent" "$context")
+        fi
 
         if ! msg=$(printf '%s' "$context" \
           | claude -p "$task"$'\n\n'"''${(F)rules}"$'\n\n'"$template"); then

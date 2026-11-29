@@ -8,8 +8,9 @@
 # Each section's heading goes on a line of its own, its text below it.
 
 # Why:
-#   Two to four sentences: what was wrong or missing, then how this
-#   change fixes it. Not a list of the changes.
+#   One to four sentences, as many as the change's stakes call for:
+#   why it was made, then how it does it. One connected story, not a
+#   list of the changes.
 
 # What:
 #   One short bullet per change: the option, file or package, then
