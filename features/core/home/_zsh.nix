@@ -7,8 +7,6 @@
   ...
 }:
 let
-  flake = "${vars.configDir}#${hostname}";
-
   # The rebuild command for this platform, minus the action. On NixOS it
   # runs under systemd-inhibit so the machine can't suspend or shut down
   # mid-activation.
@@ -51,14 +49,20 @@ in
 
       bindkey -M viins '\e.' insert-last-word
 
-      # rebuild [action] [args...]: run this host's config from
-      # ${vars.configDir} with any rebuild action (switch, boot, build,
-      # test, ...), defaulting to switch. Extra args are passed through.
+      # rebuild [action] [args...]: run this host's config with any rebuild
+      # action (switch, boot, build, test, ...), defaulting to switch.
+      # Extra args are passed through. The flake is the git checkout the
+      # shell is in, when it has a flake.nix, so a worktree can be tested
+      # in place. Anywhere else it is ${vars.configDir}.
       # After a switch or test, the new system is pushed to attic.
       rebuild() {
         local action="''${1:-switch}"
         (( $# )) && shift
-        ${rebuildCmd} "$action" --flake '${flake}' --show-trace "$@" || return
+        local dir
+        dir=$(git rev-parse --show-toplevel 2>/dev/null)
+        [[ -n $dir && -f $dir/flake.nix ]] || dir='${vars.configDir}'
+        print -P "%F{blue}rebuild:%f $action from $dir"
+        ${rebuildCmd} "$action" --flake "$dir#${hostname}" --show-trace "$@" || return
         if [[ $action == (switch|test) ]]; then
           ${pushToCache} || true
         fi
