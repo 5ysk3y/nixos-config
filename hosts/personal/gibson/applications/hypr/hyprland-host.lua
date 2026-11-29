@@ -297,6 +297,5 @@ return function(WS)
     hl.exec_cmd("jellyfin-desktop")
     hl.exec_cmd("signal-desktop")
     hl.exec_cmd("jellyfin-mpv-shim")
-    hl.exec_cmd("openrgb -c 0000FF -m Direct > /dev/null 2>&1")
   end)
 end
