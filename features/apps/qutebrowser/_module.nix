@@ -12,11 +12,27 @@ let
   };
   rbw = command: "spawn -u ${lib.getExe quteRbw} ${command}";
   withRbw = lib.mkIf config.programs.rbw.enable;
+
+  # qutebrowser with its desktop entry starting it by store path. Claude
+  # Desktop opens links through xdg-open with PATH cut down to system
+  # directories, which leave out the Home Manager profile qutebrowser is in.
+  qutebrowser = pkgs.symlinkJoin {
+    name = "qutebrowser-${pkgs.qutebrowser.version}";
+    inherit (pkgs.qutebrowser) version meta;
+    paths = [ pkgs.qutebrowser ];
+    postBuild = ''
+      desktop=share/applications/org.qutebrowser.qutebrowser.desktop
+      rm "$out/$desktop"
+      sed 's|^Exec=qutebrowser|Exec=${pkgs.qutebrowser}/bin/qutebrowser|' \
+        "${pkgs.qutebrowser}/$desktop" > "$out/$desktop"
+    '';
+  };
 in
 {
   programs = {
     qutebrowser = {
       enable = true;
+      package = lib.mkIf pkgs.stdenv.hostPlatform.isLinux qutebrowser;
 
       # Lets Sign in with Apple get past the email step; see the script's header
       greasemonkey = [
