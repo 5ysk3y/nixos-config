@@ -35,8 +35,13 @@ EXCLUDE = [
 PORT = int(os.environ.get("OPENRGB_PORT", "6742"))
 
 # How often to ask the server for its device list again, so devices it
-# finds after we connect are picked up
+# finds after we connect are picked up. The server finds the RAM within a
+# second of starting but the motherboard's USB controller, which drives the
+# fan headers, a few seconds later. So for the first minute it's asked
+# often, then rarely.
 RESCAN_SECONDS = 30
+RESCAN_EARLY_SECONDS = 2
+EARLY_SECONDS = 60
 
 BASE = tuple(int(COLOUR[i : i + 2], 16) for i in (0, 2, 4))
 
@@ -83,12 +88,14 @@ def main():
     print("breathing " + ", ".join(names), flush=True)
 
     last = None
-    last_scan = time.monotonic()
+    began = last_scan = time.monotonic()
     frame = 1 / FPS
     while True:
         started = time.monotonic()
 
-        if started - last_scan > RESCAN_SECONDS:
+        early = started - began < EARLY_SECONDS
+        rescan = RESCAN_EARLY_SECONDS if early else RESCAN_SECONDS
+        if started - last_scan > rescan:
             client.update()
             fresh = [d for d in client.devices if wanted(d)]
             if [d.name for d in fresh] != names:
