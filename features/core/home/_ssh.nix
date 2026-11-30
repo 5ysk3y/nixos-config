@@ -10,7 +10,6 @@ _: {
     settings = {
       "github.com".User = "git";
 
-      "backupServer.home.arpa".User = "networkBackup";
       "mediaServer.home.arpa".User = "mediaRickie";
       "nexus.home.arpa".User = "truenas_admin";
       "ansiblePrime.home.arpa".User = "ansible";
@@ -26,12 +25,6 @@ _: {
       };
 
       "webServer.home.arpa".User = "administrator";
-      # Root on the web server, as its own alias: a second webServer block
-      # never applied, since ssh takes the first value it finds
-      "webServer-root" = {
-        HostName = "webServer.home.arpa";
-        User = "root";
-      };
     };
   };
 }
