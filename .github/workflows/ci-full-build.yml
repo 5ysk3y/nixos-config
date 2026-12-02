@@ -91,8 +91,8 @@ jobs:
           curl --fail --silent --show-error --max-time 30 \
             http://${{ env.ATTIC_HOST }}:8080/home-cache/nix-cache-info
 
-  eval-check:
-    name: full build check (linux)
+  build:
+    name: full build check (${{ matrix.name }})
     needs:
       - changes
       - check-cache
@@ -100,10 +100,55 @@ jobs:
       needs.changes.result == 'success' &&
       needs.check-cache.result == 'success' &&
       needs.changes.outputs.build_needed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 240
     permissions:
       contents: read
+    strategy:
+      # Each entry reports on its own hosts, so one entry's failure
+      # mustn't cancel the others.
+      fail-fast: false
+      matrix:
+        include:
+          # Weekly-update builds here: mean 31 min, longest 75.
+          # min-free/max-free: if the store's disk drops below 10G free
+          # during a build, Nix garbage-collects until 30G is free. It only
+          # removes paths the running build no longer needs, so nothing is
+          # rebuilt. A safety net for weeks with large local builds;
+          # normally it never triggers.
+          - name: linux
+            runner: ubuntu-latest
+            config: nixosConfigurations
+            hosts: gibson
+            free-disk: true
+            nix-config: |
+              max-silent-time = 2700
+              min-free = 10737418240
+              max-free = 32212254720
+            build-timeout: 120
+            push-timeout: 40
+            nvd-label: hosts/personal/gibson
+          # Weekly-update builds here: mean 5 min, longest 9.
+          - name: darwin
+            runner: macos-latest
+            config: darwinConfigurations
+            hosts: macbook
+            free-disk: false
+            nix-config: max-silent-time = 2700
+            build-timeout: 60
+            push-timeout: 15
+            nvd-label: hosts/personal/macbook
+          # The servers track the same nixpkgs as gibson. Their closures
+          # are small and mostly come from cache.nixos.org.
+          - name: servers
+            runner: ubuntu-latest
+            config: nixosConfigurations
+            hosts: attic thevault
+            free-disk: false
+            nix-config: max-silent-time = 2700
+            build-timeout: 60
+            push-timeout: 15
+            nvd-label: ''
     steps:
       # The runner's / has about 88G free. Deleting the preinstalled
       # toolchains adds about 22G more but took 1.5-4 minutes in the
@@ -113,6 +158,7 @@ jobs:
       # /opt/hostedtoolcache is left alone: the tailnet step unpacks its
       # cached Tailscale binary there.
       - name: Free disk space in the background
+        if: matrix.free-disk
         run: |
           sudo nohup rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android \
             >/dev/null 2>&1 &
@@ -122,29 +168,33 @@ jobs:
         with:
           authkey: ${{ secrets.TS_AUTHKEY }}
           ping: ${{ env.ATTIC_HOST }}
-      # min-free/max-free: if the store's disk drops below 10G free during a
-      # build, Nix garbage-collects until 30G is free. It only removes paths
-      # the running build no longer needs, so nothing is rebuilt. A safety
-      # net for weeks with large local builds; normally it never triggers.
       - uses: ./.github/actions/nix-setup
         with:
           attic-host: ${{ env.ATTIC_HOST }}
-          extra-nix-config: |
-            max-silent-time = 2700
-            min-free = 10737418240
-            max-free = 32212254720
+          extra-nix-config: ${{ matrix.nix-config }}
       - uses: ./.github/actions/private-flake-access
         with:
           ssh-private-key: ${{ secrets.CI_GITHUB_SSH_KEY }}
       # One attempt: Nix keeps no record of failed builds, so a retry
       # rebuilds a broken derivation from scratch and doubles the wait for
-      # a red result. Weekly-update builds here: mean 31 min, longest 75.
+      # a red result. --keep-going builds everything that doesn't depend on
+      # a failure, so one red run lists every broken derivation rather than
+      # only the first.
       - name: Full build test
         id: build
-        timeout-minutes: 120
+        timeout-minutes: ${{ matrix.build-timeout }}
+        env:
+          CONFIG: ${{ matrix.config }}
+          HOSTS: ${{ matrix.hosts }}
         run: |
           set -euo pipefail
-          nix build .#nixosConfigurations.gibson.config.system.build.toplevel --no-write-lock-file -L \
+          installables=""
+          for host in $HOSTS; do
+            installables="${installables:+$installables }.#${CONFIG}.${host}.config.system.build.toplevel"
+          done
+          echo "installables=${installables}" >> "$GITHUB_OUTPUT"
+          # shellcheck disable=SC2086 # one installable per word
+          nix build $installables --keep-going --no-write-lock-file -L \
             2>&1 | tee "$RUNNER_TEMP/build.log"
       # Reporting only: names the tracked overlays behind a failed build in
       # the job summary and as annotations, so a red weekly flake.lock PR
@@ -153,11 +203,18 @@ jobs:
         if: failure() && steps.build.outcome == 'failure'
         continue-on-error: true
         timeout-minutes: 20
+        env:
+          HOSTS: ${{ matrix.hosts }}
         # Run with nixpkgs' bash, gawk and jq, not the runner's: macOS ships
         # bash 3.2 (no mapfile) and BSD awk. Pinning them keeps both runners alike.
         run: |
-          nix shell --inputs-from . nixpkgs#bash nixpkgs#gawk nixpkgs#jq --command \
-            bash .github/scripts/name-overlay-failures.sh gibson "$RUNNER_TEMP/build.log"
+          rc=0
+          for host in $HOSTS; do
+            nix shell --inputs-from . nixpkgs#bash nixpkgs#gawk nixpkgs#jq --command \
+              bash .github/scripts/name-overlay-failures.sh "$host" "$RUNNER_TEMP/build.log" \
+              || rc=1
+          done
+          exit "$rc"
       # Flake input sources, so later runs load them from attic instead of
       # their forge: Nix substitutes a locked input (one with a narHash)
       # before fetching it, so an outage at GitHub, gitlab.gnome.org etc.
@@ -191,141 +248,34 @@ jobs:
       - name: Disk headroom after build
         if: always() && steps.build.outcome != 'skipped'
         run: df -h /
-      # Only what CI built: attic skips paths signed by the cache's upstream
-      # (cache.nixos.org), which machines fetch from there. Those were
-      # 75-88% of push time over the tailnet, and both failed uploads seen.
-      # -j 1 keeps the load on attic down; a retried attempt skips paths
-      # already pushed.
-      - name: Push built closure to attic
+      # The built systems after a success, or whatever the build produced
+      # before a failure, so the re-run after a fix only rebuilds what the
+      # fix changed. See the script for what it pushes. A retried attempt
+      # skips paths already pushed.
+      - name: Push built paths to attic
+        if: ${{ !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
         continue-on-error: true
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60
         # Passed via env rather than interpolated into the command, which the
         # retry action logs in full at debug level.
         env:
           ATTIC_TOKEN: ${{ secrets.TS_CI_ATTIC_PUSH_TOKEN }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          INSTALLABLES: ${{ steps.build.outputs.installables }}
         with:
-          timeout_minutes: 40
+          timeout_minutes: ${{ matrix.push-timeout }}
           max_attempts: 2
-          command: |
-            set -euo pipefail
-            nix run --inputs-from . nixpkgs#attic-client -- login home http://${{ env.ATTIC_HOST }}:8080 "$ATTIC_TOKEN"
-            nix run --inputs-from . nixpkgs#attic-client -- push home:home-cache -j 1 ./result
+          command: bash .github/scripts/push-built-paths.sh
       # Informational only: a failure here never fails the job or the gate.
       - name: Package changes against the base branch
-        if: needs.changes.outputs.weekly_update == 'true'
+        if: needs.changes.outputs.weekly_update == 'true' && matrix.nvd-label != ''
         continue-on-error: true
         timeout-minutes: 60
         uses: ./.github/actions/nvd-diff
         with:
-          host: gibson
-          label: hosts/personal/gibson
-          attr: nixosConfigurations.gibson.config.system.build.toplevel
-
-  darwin-eval-check:
-    name: full build check (darwin)
-    needs:
-      - changes
-      - check-cache
-    if: |
-      needs.changes.result == 'success' &&
-      needs.check-cache.result == 'success' &&
-      needs.changes.outputs.build_needed == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 240
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Join the tailnet
-        uses: ./.github/actions/tailnet
-        with:
-          authkey: ${{ secrets.TS_AUTHKEY }}
-          ping: ${{ env.ATTIC_HOST }}
-      - uses: ./.github/actions/nix-setup
-        with:
-          attic-host: ${{ env.ATTIC_HOST }}
-          extra-nix-config: max-silent-time = 2700
-      - uses: ./.github/actions/private-flake-access
-        with:
-          ssh-private-key: ${{ secrets.CI_GITHUB_SSH_KEY }}
-      # One attempt: Nix keeps no record of failed builds, so a retry
-      # rebuilds a broken derivation from scratch and doubles the wait for
-      # a red result. Weekly-update builds here: mean 5 min, longest 9.
-      - name: Full build test
-        id: build
-        timeout-minutes: 60
-        run: |
-          set -euo pipefail
-          nix build .#darwinConfigurations.macbook.config.system.build.toplevel --no-write-lock-file -L \
-            2>&1 | tee "$RUNNER_TEMP/build.log"
-      # Reporting only: names the tracked overlays behind a failed build in
-      # the job summary and as annotations, so a red weekly flake.lock PR
-      # says what to fix on its branch. The job stays failed either way.
-      - name: Highlight overlays behind any failure(s)
-        if: failure() && steps.build.outcome == 'failure'
-        continue-on-error: true
-        timeout-minutes: 20
-        # Run with nixpkgs' bash, gawk and jq, not the runner's: macOS ships
-        # bash 3.2 (no mapfile) and BSD awk. Pinning them keeps both runners alike.
-        run: |
-          nix shell --inputs-from . nixpkgs#bash nixpkgs#gawk nixpkgs#jq --command \
-            bash .github/scripts/name-overlay-failures.sh macbook "$RUNNER_TEMP/build.log"
-      # Flake input sources, so later runs load them from attic instead of
-      # their forge: Nix substitutes a locked input (one with a narHash)
-      # before fetching it, so an outage at GitHub, gitlab.gnome.org etc.
-      # can't fail a run for inputs CI has fetched before. Pushes only the
-      # inputs this run fetched, even when the build failed. nix-secrets
-      # stays out of the cache.
-      - name: Push flake input sources to attic
-        if: always() && steps.build.outcome != 'skipped'
-        continue-on-error: true
-        timeout-minutes: 20
-        env:
-          ATTIC_TOKEN: ${{ secrets.TS_CI_ATTIC_PUSH_TOKEN }}
-        run: |
-          set -euo pipefail
-          # --dry-run only computes the locked paths; it fetches nothing
-          nix flake archive --dry-run --json . \
-            | nix run --inputs-from . nixpkgs#jq -- -r \
-                '.inputs | del(."nix-secrets") | .. | objects | .path? // empty' \
-            | sort -u \
-            | while read -r p; do if [ -e "$p" ]; then echo "$p"; fi; done \
-            > "$RUNNER_TEMP/input-sources.txt"
-          echo "$(wc -l < "$RUNNER_TEMP/input-sources.txt") input sources to push"
-          if [ -s "$RUNNER_TEMP/input-sources.txt" ]; then
-            nix run --inputs-from . nixpkgs#attic-client -- login home http://${{ env.ATTIC_HOST }}:8080 "$ATTIC_TOKEN"
-            xargs nix run --inputs-from . nixpkgs#attic-client -- push home:home-cache -j 1 \
-              < "$RUNNER_TEMP/input-sources.txt"
-          fi
-      # Only what CI built: attic skips paths signed by the cache's upstream
-      # (cache.nixos.org), which machines fetch from there. Those were
-      # 75-88% of push time over the tailnet, and both failed uploads seen.
-      # -j 1 keeps the load on attic down; a retried attempt skips paths
-      # already pushed.
-      - name: Push built closure to attic
-        continue-on-error: true
-        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60
-        # Passed via env rather than interpolated into the command, which the
-        # retry action logs in full at debug level.
-        env:
-          ATTIC_TOKEN: ${{ secrets.TS_CI_ATTIC_PUSH_TOKEN }}
-        with:
-          timeout_minutes: 15
-          max_attempts: 2
-          command: |
-            set -euo pipefail
-            nix run --inputs-from . nixpkgs#attic-client -- login home http://${{ env.ATTIC_HOST }}:8080 "$ATTIC_TOKEN"
-            nix run --inputs-from . nixpkgs#attic-client -- push home:home-cache -j 1 ./result
-      # Informational only: a failure here never fails the job or the gate.
-      - name: Package changes against the base branch
-        if: needs.changes.outputs.weekly_update == 'true'
-        continue-on-error: true
-        timeout-minutes: 60
-        uses: ./.github/actions/nvd-diff
-        with:
-          host: macbook
-          label: hosts/personal/macbook
-          attr: darwinConfigurations.macbook.config.system.build.toplevel
+          host: ${{ matrix.hosts }}
+          label: ${{ matrix.nvd-label }}
+          attr: ${{ matrix.config }}.${{ matrix.hosts }}.config.system.build.toplevel
 
   # Posts the two hosts' package changes as one comment on the weekly
   # flake.lock PR, updated in place on later pushes. Not a dependency of
@@ -334,8 +284,7 @@ jobs:
     name: post package changes
     needs:
       - changes
-      - eval-check
-      - darwin-eval-check
+      - build
     if: |
       always() &&
       needs.changes.outputs.weekly_update == 'true' &&
@@ -371,8 +320,7 @@ jobs:
     needs:
       - changes
       - check-cache
-      - eval-check
-      - darwin-eval-check
+      - build
     runs-on: ubuntu-latest
     steps:
       - name: Verify all required jobs actually succeeded
@@ -380,8 +328,7 @@ jobs:
           set -euo pipefail
           echo "changes:           ${{ needs.changes.result }}"
           echo "check-cache:       ${{ needs.check-cache.result }}"
-          echo "eval-check:        ${{ needs.eval-check.result }}"
-          echo "darwin-eval-check: ${{ needs.darwin-eval-check.result }}"
+          echo "build:             ${{ needs.build.result }}"
 
           if [ "${{ needs.changes.result }}" != "success" ]; then
             echo "::error::changes job did not succeed"
@@ -389,7 +336,7 @@ jobs:
           fi
 
           if [ "${{ needs.changes.outputs.build_needed }}" = "true" ]; then
-            for r in "${{ needs.check-cache.result }}" "${{ needs.eval-check.result }}" "${{ needs.darwin-eval-check.result }}"; do
+            for r in "${{ needs.check-cache.result }}" "${{ needs.build.result }}"; do
               if [ "$r" != "success" ]; then
                 echo "::error::a required full-build job did not succeed (got: $r)"
                 exit 1
