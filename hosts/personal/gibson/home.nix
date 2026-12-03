@@ -66,7 +66,7 @@
 
       media.hwdec = "nvdec";
 
-      # The combined HDMI / external-speaker sink (system.nix's PipeWire)
+      # The combined HDMI / external-speaker sink (speakers.nix)
       waylandIdleInhibit.sinks = [ "HDMI / External" ];
 
       mako = {
