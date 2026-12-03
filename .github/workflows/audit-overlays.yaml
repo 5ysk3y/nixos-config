@@ -47,6 +47,8 @@ jobs:
           set -euo pipefail
           REPORT_FILE="${{ steps.audit.outputs.report_file }}"
           ISSUE_BODY_FILE="$(mktemp)"
+          # Backticks in the printf formats below are markdown, not command substitution.
+          # shellcheck disable=SC2016
           {
             printf '## Overlay audit — %s\n\n' "$(date -u +'%Y-%m-%d')"
 

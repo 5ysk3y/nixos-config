@@ -49,6 +49,9 @@ bash "$(git rev-parse --show-toplevel)/.githooks/lib/nix-parse.sh" --cached
 echo "Shellcheck"
 bash "$(git rev-parse --show-toplevel)/.githooks/lib/shellcheck.sh" --cached
 
+echo "Actionlint"
+bash "$(git rev-parse --show-toplevel)/.githooks/lib/actionlint.sh" --cached
+
 # ── Overlay audit liveness check ────────────────────────────────────────────
 # Every host's and the system-wide overlays/overlay-entries.nix is the single
 # source of truth for both the actual override and its audit metadata — a
