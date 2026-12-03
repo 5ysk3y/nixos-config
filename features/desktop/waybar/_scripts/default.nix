@@ -31,6 +31,7 @@
       gawk
       gnugrep
       coreutils
+      jq
       rivalcfg
       procps # pkill, ps
     ];
@@ -65,26 +66,14 @@
         fi
       }
 
+      # One line of JSON for Waybar. jq escapes the tooltip, which carries
+      # rivalcfg's and upower's output and can hold quotes or newlines.
       json() {
-        local text="$1" alt="$2" class="$3" pct="''${4:-}" tooltip="''${5:-}"
-
-        if [[ -n "$pct" ]]; then
-          if [[ -n "$tooltip" ]]; then
-            printf '{"text":"%s","alt":"%s","class":"%s","percentage":%s,"tooltip":"%s"}\n' \
-              "$text" "$alt" "$class" "$pct" "$tooltip"
-          else
-            printf '{"text":"%s","alt":"%s","class":"%s","percentage":%s}\n' \
-              "$text" "$alt" "$class" "$pct"
-          fi
-        else
-          if [[ -n "$tooltip" ]]; then
-            printf '{"text":"%s","alt":"%s","class":"%s","tooltip":"%s"}\n' \
-              "$text" "$alt" "$class" "$tooltip"
-          else
-            printf '{"text":"%s","alt":"%s","class":"%s"}\n' \
-              "$text" "$alt" "$class"
-          fi
-        fi
+        jq -nc --arg text "$1" --arg alt "$2" --arg class "$3" \
+          --arg pct "''${4:-}" --arg tooltip "''${5:-}" '
+          {text: $text, alt: $alt, class: $class}
+          + (if $pct != "" then {percentage: ($pct | tonumber)} else {} end)
+          + (if $tooltip != "" then {tooltip: $tooltip} else {} end)'
       }
 
       probe() {
