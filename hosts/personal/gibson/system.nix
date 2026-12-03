@@ -26,6 +26,7 @@ in
     ./backup.nix
     ./bootstrap.nix
     ./disko.nix
+    ./early-kms.nix
     inputs.disko.nixosModules.disko
     inputs.self.modules.nixos.nvidia
     inputs.self.modules.nixos.steelseries

@@ -60,7 +60,13 @@
         })
       ];
     };
-    consoleLogLevel = 3;
+    # 2 keeps critical messages off the screen (they still reach the
+    # journal). Any text printed to the screen makes fbcon take over the
+    # console, and when that happens during a hibernate resume it can
+    # deadlock with the NVIDIA driver's resume and hang the machine. The
+    # trigger seen was ACPI's critical "Hardware changed while
+    # hibernated" message.
+    consoleLogLevel = 2;
   };
 
   # The games disk; the system disk is in disko.nix
