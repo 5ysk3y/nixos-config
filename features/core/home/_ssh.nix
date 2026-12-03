@@ -8,6 +8,15 @@ _: {
     enableDefaultConfig = false;
 
     settings = {
+      # Hybrid post-quantum key exchanges only, so a session recorded today
+      # can't be decrypted later by a quantum computer. A server that offers
+      # none of these fails to connect rather than falling back.
+      "*".KexAlgorithms = [
+        "mlkem768x25519-sha256"
+        "sntrup761x25519-sha512"
+        "sntrup761x25519-sha512@openssh.com"
+      ];
+
       "github.com".User = "git";
 
       "mediaServer.home.arpa".User = "mediaRickie";
