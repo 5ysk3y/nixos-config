@@ -8,13 +8,6 @@
     # Stable: used for selectively pinning packages that need stability
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
 
-    # Temporary: nixpkgs master with qt6.qtwebengine 6.140.0 (NixOS/nixpkgs#587672,
-    # the eMudhra fix). qutebrowser takes its Qt/Python stack from here on every
-    # host until #587672 is in the locked nixpkgs. Remove alongside the
-    # `qutebrowser-qtwebengine` entry in
-    # features/core/system/overlays/_overlay-entries.nix.
-    nixpkgs-qtwebengine.url = "github:NixOS/nixpkgs/64da148f5344e4cdc5b7d83d693b662eb834611b";
-
     # Temporary: last week's nixos-unstable, for macbook's linux-builder VM
     # only. Hydra has no cached darwin.linux-builder-vz (initrd for kernel
     # 6.18.65) at the locked nixpkgs, and a darwin machine can't build that

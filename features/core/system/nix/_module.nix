@@ -4,33 +4,32 @@
   ...
 }:
 
-let
-  extraSubstituters = [
-    "https://nix-community.cachix.org"
-    "https://attic.home.arpa/home-cache"
-  ];
-
-  extraTrustedPublicKeys = [
-    "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-    "home-cache:E1OhBtGAhOkDjZortT+YYKTyNZ5/gPCcaQ/ryGKUPdU="
-  ];
-in
 {
   nix = {
-    extraOptions = ''
-      experimental-features = nix-command flakes
-    '';
+    # Every host is built from this flake, so there are no channels to
+    # keep. Without them NIX_PATH holds only nixpkgs=flake:nixpkgs, and
+    # <nixpkgs> resolves through the flake registry.
+    channel.enable = false;
 
     optimise = {
       automatic = true;
     };
 
     settings = {
-      substituters = [ "https://cache.nixos.org" ] ++ extraSubstituters;
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+      # Added to cache.nixos.org and its key, which NixOS and nix-darwin
+      # list by default
+      substituters = [
+        "https://nix-community.cachix.org"
+        "https://attic.home.arpa/home-cache"
+      ];
       trusted-public-keys = [
-        "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-      ]
-      ++ extraTrustedPublicKeys;
+        "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+        "home-cache:E1OhBtGAhOkDjZortT+YYKTyNZ5/gPCcaQ/ryGKUPdU="
+      ];
       download-buffer-size = 1000000000;
       max-jobs = lib.mkDefault "auto";
     };

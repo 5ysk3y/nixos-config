@@ -218,9 +218,6 @@ in
       extraRules = ''
         # Logitech C920 HD Pro Webcam Default Settings
         SUBSYSTEM=="video4linux", KERNEL=="video[0-9]*", ATTR{index}=="0", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="082d", RUN+="${pkgs.v4l-utils}/bin/v4l2-ctl -d $devnode -c tilt_absolute=20000 -c zoom_absolute=150"
-
-        # Backlight control
-        KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
       '';
     };
 

@@ -443,22 +443,6 @@
         "type": "github"
       }
     },
-    "nixpkgs-qtwebengine": {
-      "locked": {
-        "lastModified": 1794654828,
-        "narHash": "sha256-v7O9qSAuGAgkFTrIe9b8LxNP0rssiW09dpBUxymK2AI=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "64da148f5344e4cdc5b7d83d693b662eb834611b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "64da148f5344e4cdc5b7d83d693b662eb834611b",
-        "type": "github"
-      }
-    },
     "nixpkgs-stable": {
       "locked": {
         "lastModified": 1795502373,
@@ -516,7 +500,6 @@
         "nix-secrets": "nix-secrets",
         "nixpkgs": "nixpkgs",
         "nixpkgs-linux-builder": "nixpkgs-linux-builder",
-        "nixpkgs-qtwebengine": "nixpkgs-qtwebengine",
         "nixpkgs-stable": "nixpkgs-stable",
         "scroll-mpris": "scroll-mpris",
         "sops-nix": "sops-nix",
