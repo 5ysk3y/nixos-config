@@ -6,6 +6,8 @@
   ...
 }:
 {
+  imports = [ ./_common.nix ];
+
   home.packages = with pkgs; [
     sops
     age
@@ -18,10 +20,4 @@
   # on Linux), but gibson's key is /var/lib/age/keys.txt. The server
   # scripts in bootstrap/deploy.sh decrypt with it.
   home.sessionVariables.SOPS_AGE_KEY_FILE = vars.age.keyFile;
-
-  sops = {
-    age.keyFile = vars.age.keyFile;
-    defaultSopsFile = "${vars.secretsPath}/secrets/secrets.yaml";
-    defaultSopsFormat = "yaml";
-  };
 }
