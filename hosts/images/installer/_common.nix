@@ -35,6 +35,13 @@ in
   services.openssh.settings = {
     PasswordAuthentication = false;
     KbdInteractiveAuthentication = false;
+    # Hybrid post-quantum key exchanges only (see the client's list in
+    # features/core/home/_ssh.nix)
+    KexAlgorithms = [
+      "mlkem768x25519-sha256"
+      "sntrup761x25519-sha512"
+      "sntrup761x25519-sha512@openssh.com"
+    ];
   };
   users.users.root.openssh.authorizedKeys.keys = yubikeySshKeys;
   users.users.nixos.openssh.authorizedKeys.keys = yubikeySshKeys;
