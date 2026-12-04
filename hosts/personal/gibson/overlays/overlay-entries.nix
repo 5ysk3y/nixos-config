@@ -23,23 +23,7 @@
 # fixed point regardless of list order; `prev` only reflects entries earlier
 # in this same list.
 _: {
-  permanent = _final: prev: {
-    steam = prev.steam.override {
-      extraPkgs =
-        pkgs: with pkgs; [
-          libxcursor
-          libXi
-          libxinerama
-          libxscrnsaver
-          libpng
-          libpulseaudio
-          libvorbis
-          stdenv.cc.cc.lib
-          libkrb5
-          keyutils
-        ];
-    };
-  };
+  permanent = _final: _prev: { };
 
   tracked = [
     {
