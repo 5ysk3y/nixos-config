@@ -64,6 +64,13 @@
       url = "github:brudel/nixpkgs/claude-desktop";
       flake = false;
     };
+    # Head branch of the unmerged qutebrowser FIDO2 PR (qutebrowser PR 8642),
+    # built as qutebrowser's source, so the weekly lock bump follows the PR.
+    # Remove once it merges: see features/core/system/overlays/_overlay-entries.nix.
+    qutebrowser-fido2-pr = {
+      url = "github:coderkun/qutebrowser/issue-8533-fido2-user-verification";
+      flake = false;
+    };
     dimland = {
       url = "github:keifufu/dimland";
       inputs.nixpkgs.follows = "nixpkgs";

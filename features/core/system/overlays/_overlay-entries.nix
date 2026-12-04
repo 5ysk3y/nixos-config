@@ -7,13 +7,7 @@
 # An entry may also carry `permittedInsecurePackages`, which ./_module.nix
 # merges into nixpkgs.config, so a permit is removed together with the entry
 # that justifies it.
-_:
-let
-  # Shared by the FIDO2 overlay and the insecure-package permit below, so a
-  # bump of the fork moves both and the permit can't outlive the exact build
-  # it was granted for.
-  qutebrowserVersion = "unstable-2026-11-19";
-in
+{ inputs }:
 {
   permanent = _final: _prev: { };
 
@@ -38,26 +32,37 @@ in
             numbers = [ 8642 ];
           }
         ];
+        notes = "Coupled removal: delete the qutebrowser-fido2-pr flake input and ./patches/qutebrowser-webauth-states.patch with this entry.";
       };
-      # Unstable qutebrowser build with unmerged FIDO2 support.
-      # Remove once upstream merges https://github.com/qutebrowser/qutebrowser/pull/8642,
-      # checking first that the merged code no longer needs
-      # ./patches/qutebrowser-webauth-states.patch.
-      overlay = final: prev: {
+      # qutebrowser built from the unmerged FIDO2 PR's head branch (the
+      # qutebrowser-fido2-pr flake input), so each flake.lock bump picks up
+      # the PR's latest revision. Remove once upstream merges the PR.
+      overlay = _final: prev: {
         qutebrowser = prev.qutebrowser.overrideAttrs (old: {
-          version = qutebrowserVersion;
-          # Two fixes to the fork's WebAuth state handler, as of ab64eb1:
-          # - the CollectPin branch starts a new `if` chain, so NotStarted
-          #   and SelectAccount fall through it to Unreachable
-          # - it names WebAuthUxState.Discovery, which PyQt6-WebEngine 6.11
-          #   lacks, so reaching that branch raises; matched by value
-          patches = (old.patches or [ ]) ++ [ ./patches/qutebrowser-webauth-states.patch ];
-          src = final.fetchFromGitHub {
-            owner = "coderkun";
-            repo = "qutebrowser";
-            rev = "ab64eb17678305e5234a7cc0e18e1dff8508cfa3";
-            hash = "sha256-51bzrrpUwoMeVCumJkCUIgBuoIkQxIj6cifcUP8KJqU=";
-          };
+          version = "unstable-${builtins.substring 0 8 inputs.qutebrowser-fido2-pr.lastModifiedDate}";
+          src = inputs.qutebrowser-fido2-pr;
+          # Fixes the PR's Discovery check on PyQt6-WebEngine 6.11, which
+          # doesn't name WebAuthUxState.Discovery. The check returns False
+          # there, so a Discovery state falls through to Unreachable, and the
+          # patch matches it by value instead.
+          # Applied here rather than through `patches`, so a PR update that
+          # merges or rewrites this code fails the build with a message
+          # saying which, instead of failing the same way for both or
+          # applying with fuzz onto changed code.
+          prePatch = (old.prePatch or "") + ''
+            webauthPatch=${./patches/qutebrowser-webauth-states.patch}
+            if patch -p1 --dry-run --fuzz=0 --force --silent < "$webauthPatch" >/dev/null; then
+              patch -p1 --fuzz=0 --force < "$webauthPatch"
+            elif patch -p1 -R --dry-run --fuzz=0 --force --silent < "$webauthPatch" >/dev/null; then
+              echo "qutebrowser-webauth-states.patch: the FIDO2 PR already contains this fix." >&2
+              echo "Drop the patch and its prePatch from the qutebrowser overlay." >&2
+              exit 1
+            else
+              echo "qutebrowser-webauth-states.patch: the FIDO2 PR changed the WebAuth state handler." >&2
+              echo "Review the PR's webenginetab.py and update or drop the patch." >&2
+              exit 1
+            fi
+          '';
         });
       };
     }
