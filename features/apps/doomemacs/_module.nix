@@ -15,10 +15,6 @@
   ...
 }:
 let
-  envExtra = ''
-    export PATH="${config.xdg.configHome}/emacs/bin:$PATH"
-  '';
-
   rsyncChown = if pkgs.stdenv.hostPlatform.isDarwin then "" else "--chown=${vars.username}:users";
 
   myEmacsPackagesFor =
@@ -146,6 +142,9 @@ lib.mkMerge [
     };
 
     home = {
+      # The doom command
+      sessionPath = [ "${emacsDir}/bin" ];
+
       packages = with pkgs; [
         emacsPkg
         git
@@ -222,8 +221,6 @@ lib.mkMerge [
             fi
           '';
     };
-
-    programs.zsh.envExtra = envExtra;
   }
 
   (lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
@@ -232,7 +229,10 @@ lib.mkMerge [
       package = emacsPkg;
       client = {
         enable = true;
-        arguments = [ " --create-frame --tty" ];
+        arguments = [
+          "--create-frame"
+          "--tty"
+        ];
       };
       startWithUserSession = true;
     };
