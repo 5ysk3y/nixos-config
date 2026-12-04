@@ -11,6 +11,10 @@
   ];
 
   home = {
+    # The Home Manager release this host was first set up with. Read the
+    # release notes before changing it.
+    stateVersion = "23.11";
+
     pointerCursor.enable = true;
 
     sessionVariables = {
