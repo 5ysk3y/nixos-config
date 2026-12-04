@@ -45,8 +45,14 @@ in
       extraPackages = with pkgs; [ kdePackages.qtmultimedia ];
       theme = "sddm-astronaut-theme";
     };
+    # tmpfiles reads % as a specifier and \ as an escape in the file's
+    # contents, so both are doubled to reach the file as written
     systemd.tmpfiles.rules = lib.optionals (cfg.kwinOutputConfig != null) [
-      "f+ /var/lib/sddm/.config/kwinoutputconfig.json 644 sddm sddm - ${builtins.toJSON (builtins.fromJSON (builtins.readFile cfg.kwinOutputConfig))}"
+      "f+ /var/lib/sddm/.config/kwinoutputconfig.json 644 sddm sddm - ${
+        lib.replaceStrings [ "%" "\\" ] [ "%%" "\\\\" ] (
+          builtins.toJSON (builtins.fromJSON (builtins.readFile cfg.kwinOutputConfig))
+        )
+      }"
     ];
   };
 }
