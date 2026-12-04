@@ -484,6 +484,23 @@
         "type": "github"
       }
     },
+    "qutebrowser-fido2-pr": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796284889,
+        "narHash": "sha256-EBheBaDGEL+VSlaRVQ4og6o+8AiwOyUXDhqTg7OQOB4=",
+        "owner": "coderkun",
+        "repo": "qutebrowser",
+        "rev": "23daec66d18585196eff7a0a49d494a9c86ffdc6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "coderkun",
+        "ref": "issue-8533-fido2-user-verification",
+        "repo": "qutebrowser",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "claude-code-nix": "claude-code-nix",
@@ -501,6 +518,7 @@
         "nixpkgs": "nixpkgs",
         "nixpkgs-linux-builder": "nixpkgs-linux-builder",
         "nixpkgs-stable": "nixpkgs-stable",
+        "qutebrowser-fido2-pr": "qutebrowser-fido2-pr",
         "scroll-mpris": "scroll-mpris",
         "sops-nix": "sops-nix",
         "stylix": "stylix",
