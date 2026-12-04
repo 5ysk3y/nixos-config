@@ -112,6 +112,13 @@ in
     claude-code = {
       enable = true;
 
+      # Live lookups of NixOS, Home Manager and nix-darwin options and
+      # nixpkgs packages, so option and attribute names aren't guessed
+      mcpServers.nixos = {
+        type = "stdio";
+        command = lib.getExe pkgs.mcp-nixos;
+      };
+
       # Loaded in every local session, whatever the repo
       rules.commit-messages = ''
         # Commit messages and PR descriptions

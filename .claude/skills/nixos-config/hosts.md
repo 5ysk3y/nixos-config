@@ -1,0 +1,74 @@
+# Hosts
+
+The attribute name is what goes after `#` in a flake reference, for
+example `.#nixosConfigurations.thevault`.
+
+| Attribute | Kind | System | Profiles (system / home) |
+|---|---|---|---|
+| `gibson` | `nixos` | x86_64-linux | base, personal, desktop / common, personal, desktop |
+| `macbook` | `darwin` | aarch64-darwin | base, personal, desktop / common, personal, darwin |
+| `attic` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
+| `thevault` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
+
+A `nixos-minimal` host gets neither sops-nix nor Home Manager.
+
+Each section lists the problems a host has had, taken from past fix
+commits. Search `git log --grep` for the details before re-debugging one.
+
+## gibson
+
+My main desktop PC.
+
+- linux-zen kernel (`hardware-configuration.nix`), NVIDIA on the production
+  driver branch (`features/hardware/nvidia`), SteelSeries mouse, BenQ EX2780Q
+  Primary Monitor, and 2 side monitors: BenQ GL2460 + Ancor VG248. Speaker
+  configuration is in `speakers.nix`.
+- Disk is LUKS2, then LVM, with a 32G swap volume that also holds the
+  hibernation image (`disko.nix`). The games disk is optional at boot.
+- Hyprland desktop with HDR, monitors as described and OpenRGB controlled case
+  lighting.
+- Backups handled with restic to a networked backup host (`backup.nix`).
+- Nix builds are capped at 4 jobs of 4 cores, as per the CPU.
+
+Past problems:
+
+- Waking from suspend or hibernate has caused the most common source of bugs.
+  Displays, HDR metadata, OpenRGB, fans and motherboard sensors, and pcscd
+  (YubiKey FIDO unlock) have each needed fixing after wake/resume.
+- Past linux-zen updates have broken the boot (a workqueue panic in 7.3.4) and
+  out-of-tree modules (xpad-noone).
+
+## macbook
+
+M2 MacBook Air on nix-darwin.
+
+- Runs a `linux-builder` VM for aarch64-linux builds. A separate
+  `nixpkgs-linux-builder` input pins it while Hydra lacks a cached image.
+- qutebrowser's Qt stack has needed pinning to a nixpkgs that builds on
+  darwin in the past due to required upstream changes.
+- Dock entries are managed declaratively and pinned by store path.
+
+## attic and thevault
+
+Proxmox LXC servers, deployed from personal machines with
+`bootstrap/deploy.sh <host>`. Never switch on them locally, as they can't
+fetch the private `nix-secrets` input.
+
+- `attic` is the binary cache that CI and the personal hosts push to. It
+  runs Tailscale only so GitHub Actions runners can reach the cache.
+- `thevault` runs Vaultwarden and a Zabbix agent. Its env file is placed
+  outside the store by `bootstrap/servers/thevault.sh`.
+- Both keep `system.stateVersion = "25.05"` from their original install.
+  Don't bump it.
+
+## CI
+
+- `ci-checks.yml` runs statix, the hook checks, `nix flake check` and the
+  macbook eval on pull requests and pushes to main that touch relevant
+  files.
+- `ci-full-build.yml` builds the hosts when what gets compiled changes,
+  pushes the results to attic and posts an `nvd-summary` closure diff per
+  host on the pull request.
+- `update-flake-lock.yaml` opens a flake.lock update every Saturday.
+- `audit-overlays.yaml` checks whether temporary overlays are still
+  needed, on pull requests that change flake.lock.

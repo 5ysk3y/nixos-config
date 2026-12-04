@@ -1,0 +1,92 @@
+---
+name: nixos-config
+description: How my nixos-config flake is laid out, wired and checked, and what each host is. Use for any work in ~/nixos-config or its worktrees, including adding, moving or changing a feature, profile, host, overlay or package, reviewing a diff or pull request, and evaluating or checking the flake before a commit.
+---
+
+# nixos-config
+
+A flake-parts based flake for NixOS and nix-darwin hosts, wired with import-tree
+in the dendritic pattern. The repo is public, so nothing secret or private about
+the setup goes into it.
+
+For what each host is and the problems each has had, read
+[hosts.md](hosts.md).
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `flake.nix` | Inputs, and the only place top-level directories are named |
+| `flake-parts/` | Host registry (`infra.hosts`), platforms, exports, formatter |
+| `hosts/<class>/<host>/default.nix` | Registers a host in `infra.hosts.<host>` |
+| `hosts/<class>/<host>/{system,home}.nix` | Modules only that host uses |
+| `features/<area>/<name>/` | One feature, published by name |
+| `profiles/{system,home}/*.nix` | Named groups of features per kind of machine |
+| `pkgs/` | Custom packages, such as `nvd-summary` and `nix-build-system` |
+| `.githooks/` | pre-commit, commit-msg and pre-push hooks, with checks in `lib/` |
+| `.github/` | github CI workflows, actions and scripts, depedabot/gitleaks config and a gitmessage template |
+
+## Rules the checks enforce
+
+- Never reference another file by a relative `../` path. Modules, profiles and
+  hosts are reached by name through `config.flake.modules.<class>.<name>` and
+  `config.infra.profiles.<class>.<name>`. The pre-commit hook and CI reject
+  `../`.
+- import-tree loads every `.nix` file except those under a `_` prefix. A
+  feature's `default.nix` is a flake-parts module that publishes its
+  `_`-prefixed modules, for example
+  `flake.modules.homeManager.<name> = ./_module.nix;`.
+- Name a feature's files after what they hold. `_module.nix` for a single
+  module, otherwise `_home.nix`, `_nixos.nix`, `_darwin.nix`, and
+  `_common.nix` for a base the system modules share.
+- A feature every machine of a kind needs goes in a profile. A feature one
+  host needs is imported from that host's `system.nix` or `home.nix`.
+- Set `nixpkgs.overlays` at system level, never in a Home Manager module,
+  as `home-manager.useGlobalPkgs = true` ignores it there.
+- A temporary overlay lives in an `_overlay-entries.nix` as a `tracked`
+  entry with audit metadata (`strategy`, `evalAttr`, `systems`,
+  `evalHosts`, `trackingPRs`, `notes`). Read
+  `hosts/personal/gibson/overlays/overlay-entries.nix` for the convention
+  before adding one.
+- Secrets come from sops-nix and the private `nix-secrets` input. Never
+  read, print or add secret values.
+
+## Checking a change
+
+Run these from the repo root, cheapest first.
+
+```bash
+nix fmt
+nix eval --raw .#nixosConfigurations.gibson.config.system.build.toplevel.drvPath
+nix eval --raw .#darwinConfigurations.macbook.config.system.build.toplevel.drvPath
+nix flake check --no-write-lock-file --all-systems
+```
+
+`nix flake check` evaluates the NixOS hosts, including `attic` and `thevault` ,
+but skips darwin configurations, so evaluate the macbook separately whenever a
+change can reach it. Statix, the `../` check, the parse check, shellcheck and
+actionlint run in `.githooks/pre-commit`, and each one has a script under
+`.githooks/lib/`.
+
+Never run `nixos-rebuild switch` or `darwin-rebuild switch`, and never
+deploy a server. Switching and deploying are mine to do.
+
+## Looking things up
+
+When the nixos MCP server is available, use it to confirm NixOS, Home
+Manager and nix-darwin option names and nixpkgs attribute names before
+writing them, rather than writing them from memory. For the exact
+behaviour of the pinned version, read the module source from the locked
+input:
+
+```bash
+nix eval --raw --impure --expr '(builtins.getFlake "git+file://'"$PWD"'").inputs.home-manager.outPath'
+```
+
+## Keeping this knowledge current
+
+These skills are how sessions on every machine, and in the cloud, share
+what is known about this repo. When a session learns something durable,
+such as a host quirk, the cause of a bug or a convention, propose adding it
+to [hosts.md](hosts.md) or the relevant skill in the same change, rather
+than keeping it only in that machine's memory.

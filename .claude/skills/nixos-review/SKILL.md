@@ -1,0 +1,75 @@
+---
+name: nixos-review
+description: For top-down repository reviews (generalised or specific), diff reviews and a branch or pull request check. May also be used for tracking down bugs, wasted work and regressions across all repos hosts. Use when asked to conduct any sort of review, audit or sanity-check changes in ~/nixos-config or its worktrees, including flake.lock updates.
+---
+
+# Reviewing nixos-config
+
+Read the `nixos-config` skill first for the layout and rules. A review here
+answers three questions: which hosts does the change reach, what does it do
+to each, and is anything wrong.
+
+## 1. Find which hosts it reaches
+
+Compare each host's toplevel derivation before and after. A host whose
+`drvPath` is unchanged is not affected, which settles most questions about
+scope without building anything.
+
+```bash
+base=$(git merge-base origin/main HEAD)
+for h in gibson attic thevault; do
+  a=$(nix eval --raw "git+file://$PWD?rev=$base#nixosConfigurations.$h.config.system.build.toplevel.drvPath")
+  b=$(nix eval --raw ".#nixosConfigurations.$h.config.system.build.toplevel.drvPath")
+  [ "$a" = "$b" ] && echo "$h unchanged" || echo "$h changed"
+done
+```
+
+Do the same for `darwinConfigurations.macbook`. To see why a feature
+reaches a host, follow its name from `config.flake.modules` through
+`profiles/` and each host's `default.nix`, `system.nix` and `home.nix`.
+
+## 2. See what it does to each changed host
+
+- On a pull request, read the `nvd-summary` closure diff that
+  `ci-full-build.yml` posts per host before building anything locally.
+- Locally, build only when the closure matters, such as a flake.lock
+  update or a package or overlay change, then diff with
+  `nix run .#nvd-summary -- OLD NEW`, where OLD is the base build or
+  `/run/current-system` on that host.
+- Flag packages added or removed that the change doesn't explain, and
+  rebuilds of large packages such as the kernel, NVIDIA driver or
+  QtWebEngine that it didn't need to cause.
+
+## 3. Look for bugs this repo is prone to
+
+- A Linux-only option or package reaching the macbook, or a darwin-only
+  one reaching a NixOS host.
+- A feature added to a profile when one host uses it, or imported by one
+  host when the whole profile needs it.
+- A `nixpkgs.overlays` set in a Home Manager module, where
+  `useGlobalPkgs` ignores it.
+- A temporary overlay with missing audit metadata, or one whose tracked
+  upstream fix has landed in the locked nixpkgs and can be removed.
+- `lib.mkForce` covering a priority clash that has a real cause elsewhere.
+- The same setting made in two places, so one silently wins.
+- A sops secret referenced on a host that doesn't have it. The
+  `nixos-minimal` servers have no sops-nix or Home Manager at all.
+- A server change that assumes a local switch, when servers deploy only
+  through `bootstrap/deploy.sh`.
+- Anything secret or private about the setup in a public file.
+- Code that repeats a problem listed in the skill's `hosts.md`, such as
+  state that a suspend or hibernate wake resets on gibson.
+
+For a flake.lock update, also check the overlay audit, and read the
+upstream changes to anything on the hosts that broke before, such as
+linux-zen, the NVIDIA driver, Hyprland and qutebrowser.
+
+Confirm option and attribute names with the nixos MCP server where it is
+available, rather than trusting them.
+
+## Reporting
+
+List real bugs first, each with the host it hits and how it fails. List
+efficiency findings, such as needless rebuilds or duplicate settings,
+after them, and keep style preferences out unless asked. Say which hosts
+were affected and which checks ran.
