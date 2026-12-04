@@ -41,9 +41,6 @@ let
           infraLib.mkHomeManagerModule {
             platformModule = inputs.home-manager.nixosModules.home-manager;
             inherit host;
-            hmExtra = {
-              backupFileExtension = "before-nix";
-            };
             extraSpecialArgs = {
               inherit (packages) pkgs-stable;
             };

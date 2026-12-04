@@ -216,7 +216,6 @@ in
           platformModule,
           host,
           extraSpecialArgs ? { },
-          hmExtra ? { },
         }:
         [
           platformModule
@@ -230,13 +229,14 @@ in
 
               useGlobalPkgs = true;
               useUserPackages = true;
+              backupFileExtension = "before-nix";
 
               sharedModules = [
                 inputs.sops-nix.homeManagerModules.sops
-                # Primary nixpkgs is nixos-unstable; home-manager tracks master
-                # which matches unstable. The version mismatch warning fires as a
-                # false positive because pkgs-stable (26.05) is also in scope.
-                # Suppressing here rather than per-host since it applies globally.
+                # Home Manager warns when its release differs from the one
+                # nixpkgs reports. Home Manager's master branch and
+                # nixos-unstable change release numbers at different times,
+                # so the warning fires around every release for no reason.
                 {
                   home.enableNixpkgsReleaseCheck = false;
                   stylix.overlays.enable = lib.mkForce false;
@@ -248,8 +248,7 @@ in
                   host.homeModule
                 ];
               };
-            }
-            // hmExtra;
+            };
           }
         ];
 

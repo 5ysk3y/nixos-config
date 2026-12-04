@@ -1,13 +1,8 @@
 {
   pkgs,
-  inputs,
   ...
 }:
 {
-  imports = [
-    inputs.self.modules.nixos.restic-backup
-  ];
-
   # Backup the whole data folder, so anything Vaultwarden adds is covered
   # without editing this: config.json (admin-panel settings, which override the
   # environment) only appears once a setting is saved there. The live database
