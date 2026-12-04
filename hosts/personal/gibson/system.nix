@@ -221,6 +221,20 @@ in
   # Start Programs
 
   programs = {
+    # Libraries some games expect inside Steam's runtime
+    steam.extraPackages = with pkgs; [
+      libxcursor
+      libXi
+      libxinerama
+      libxscrnsaver
+      libpng
+      libpulseaudio
+      libvorbis
+      stdenv.cc.cc.lib
+      libkrb5
+      keyutils
+    ];
+
     gamemode.settings.gpu = {
       apply_gpu_optimisations = "accept-responsibility";
       gpu_device = 1;
