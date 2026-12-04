@@ -96,7 +96,7 @@ return function(WS)
   ------------------------------------------------------------------------
   -- KEYBINDS: apps / launchers
   ------------------------------------------------------------------------
-  hl.bind("SUPER + code:36", hl.dsp.exec_cmd("kitty -1"))
+  hl.bind("SUPER + code:36", hl.dsp.exec_cmd([[kitty -1 --directory "$HOME/nixos-config"]]))
   hl.bind("SUPER + D", hl.dsp.exec_cmd("fuzzel"))
   hl.bind("SUPER + X", hl.dsp.exec_cmd("makoctl dismiss"))
 
@@ -290,7 +290,7 @@ return function(WS)
     hl.exec_cmd("[group new lock] qutebrowser")
     hl.exec_cmd([[mpvpaper '*' "$HOME"/.config/Wallpapers/Cyberpunk/Cyberpunk-2077-Game-4K-Animated-Desktop.mp4 --mpv-options="profile=wallpaper" -f]])
     hl.exec_cmd("bitwarden")
-    hl.exec_cmd("kitty -1")
+    hl.exec_cmd([[kitty -1 --directory "$HOME/nixos-config"]])
     -- Grouped with qutebrowser, Cider and Discord by the window.open hook
     -- above
     hl.exec_cmd("claude-desktop")

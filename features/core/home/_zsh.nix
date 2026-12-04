@@ -41,8 +41,6 @@ in
     };
 
     initContent = ''
-      cd "${vars.configDir}"
-
       vim() {
         emacsclient -t "$@"
       }
