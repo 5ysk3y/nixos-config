@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   inputs,
   nixpkgsConfig,
@@ -188,71 +189,84 @@ in
   };
 
   config = {
-    _module.args.infraLib = {
-      inherit overlaysModule;
+    _module.args.infraLib =
+      let
+        # Supplementary package sets, one per system, which every host's
+        # system and Home Manager modules share. pkgs-stable is for packages
+        # that need pinning against the stable channel. Add further sets here
+        # if a new supplementary channel input is introduced.
+        pkgsFor = lib.genAttrs config.systems (system: {
+          pkgs-stable = import inputs.nixpkgs-stable {
+            inherit system;
+            config = nixpkgsConfig;
+          };
+        });
 
-      # pkgsFor provides supplementary package sets passed as specialArgs.
-      # pkgs-stable: for packages that need pinning against the stable channel.
-      # Add further sets here if a new supplementary channel input is introduced.
-      pkgsFor = system: {
-        pkgs-stable = import inputs.nixpkgs-stable {
-          inherit system;
-          config = nixpkgsConfig;
+        # The arguments every host's modules get, whichever platform builds
+        # them
+        hostArgs = host: {
+          inherit inputs;
+          inherit (host) hostname vars;
+          inherit (pkgsFor.${host.system}) pkgs-stable;
         };
-      };
+      in
+      {
+        inherit overlaysModule;
 
-      # `kinds` may be a single kind string or a list of kinds (e.g. both
-      # "nixos" and "nixos-minimal" build through the same nixosSystem path).
-      filterHosts =
-        kinds: hosts:
-        let
-          kindList = if builtins.isList kinds then kinds else [ kinds ];
-        in
-        lib.filterAttrs (_: v: builtins.elem v.kind kindList) hosts;
-      mapHosts = f: hosts: lib.mapAttrs (_: f) hosts;
+        # The specialArgs a host's system modules get
+        hostSpecialArgs = host: hostArgs host // { inherit (host) system; };
 
-      mkHomeManagerModule =
-        {
-          platformModule,
-          host,
-          extraSpecialArgs ? { },
-        }:
-        [
-          platformModule
-          {
-            home-manager = {
-              extraSpecialArgs = {
-                inherit inputs;
-                inherit (host) hostname vars;
-              }
-              // extraSpecialArgs;
+        # nixpkgs and the hostname, set the same way on every platform
+        hostModule = host: {
+          nixpkgs.config = nixpkgsConfig;
+          nixpkgs.hostPlatform = host.system;
+          networking.hostName = host.hostname;
+        };
 
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              backupFileExtension = "before-nix";
+        # `kinds` may be a single kind string or a list of kinds (e.g. both
+        # "nixos" and "nixos-minimal" build through the same nixosSystem path).
+        filterHosts =
+          kinds: hosts:
+          let
+            kindList = if builtins.isList kinds then kinds else [ kinds ];
+          in
+          lib.filterAttrs (_: v: builtins.elem v.kind kindList) hosts;
+        mapHosts = f: hosts: lib.mapAttrs (_: f) hosts;
 
-              sharedModules = [
-                inputs.sops-nix.homeManagerModules.sops
-                # Home Manager warns when its release differs from the one
-                # nixpkgs reports. Home Manager's master branch and
-                # nixos-unstable change release numbers at different times,
-                # so the warning fires around every release for no reason.
-                {
-                  home.enableNixpkgsReleaseCheck = false;
-                  stylix.overlays.enable = lib.mkForce false;
-                }
-              ];
+        mkHomeManagerModule =
+          { platformModule, host }:
+          [
+            platformModule
+            {
+              home-manager = {
+                extraSpecialArgs = hostArgs host;
 
-              users.${host.vars.username} = {
-                imports = host.homeProfiles ++ [
-                  host.homeModule
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                backupFileExtension = "before-nix";
+
+                sharedModules = [
+                  inputs.sops-nix.homeManagerModules.sops
+                  # Home Manager warns when its release differs from the one
+                  # nixpkgs reports. Home Manager's master branch and
+                  # nixos-unstable change release numbers at different times,
+                  # so the warning fires around every release for no reason.
+                  {
+                    home.enableNixpkgsReleaseCheck = false;
+                    stylix.overlays.enable = lib.mkForce false;
+                  }
                 ];
-              };
-            };
-          }
-        ];
 
-    };
+                users.${host.vars.username} = {
+                  imports = host.homeProfiles ++ [
+                    host.homeModule
+                  ];
+                };
+              };
+            }
+          ];
+
+      };
 
   };
 }
