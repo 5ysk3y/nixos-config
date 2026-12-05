@@ -214,7 +214,7 @@ lib.mkMerge [
               echo "$key" > "$stamp"
 
               ${lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
-                systemctl --user restart emacs || true
+                ${pkgs.systemd}/bin/systemctl --user restart emacs || true
               ''}
             else
               echo "doom: inputs unchanged, skipping doom sync"
