@@ -6,18 +6,13 @@
 # restarts and sets it again.
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
 }:
 let
-  # Each kind of sleep reaches one of these targets once it has woken up
-  sleepTargets = [
-    "suspend.target"
-    "hibernate.target"
-    "hybrid-sleep.target"
-    "suspend-then-hibernate.target"
-  ];
+  inherit (inputs.self.lib) sleepTargets;
 
   # The desk lighting colour, which the case breathes in (openrgb-breathe)
   rgbColour = "0000FF";

@@ -4,6 +4,7 @@
 # features.system.resticBackups.<name>.
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -177,12 +178,7 @@ in
           # been requested for is already running"), so systemd-inhibit fails
           # the run before restic starts. Waiting for the sleep job to finish
           # first lets the inhibitor through.
-          after = lib.optionals b.inhibitsSleep [
-            "suspend.target"
-            "hibernate.target"
-            "hybrid-sleep.target"
-            "suspend-then-hibernate.target"
-          ];
+          after = lib.optionals b.inhibitsSleep inputs.self.lib.sleepTargets;
         };
         "restic-backup-failure-${name}" = {
           description = "Records restic backup failure for Zabbix monitoring (${name})";
