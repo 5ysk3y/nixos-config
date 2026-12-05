@@ -38,11 +38,11 @@ in
         outer-margin = "2,7,0,0";
 
         "urgency=normal" = {
-          on-notify = "exec ${pkgs.vlc}/bin/cvlc --play-and-exit ${config.xdg.configHome}/mako/notification.wav";
+          on-notify = "exec ${pkgs.pipewire}/bin/pw-play ${config.xdg.configHome}/mako/notification.wav";
         };
 
         "urgency=critical" = {
-          on-notify = "exec ${pkgs.vlc}/bin/cvlc --play-and-exit ${config.xdg.configHome}/mako/notification.wav";
+          on-notify = "exec ${pkgs.pipewire}/bin/pw-play ${config.xdg.configHome}/mako/notification.wav";
         };
 
         "mode=idle" = {

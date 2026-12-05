@@ -21,7 +21,7 @@
 let
   tag = "1.4.0.13";
 in
-buildDotnetModule rec {
+buildDotnetModule (finalAttrs: {
   pname = "xivlauncher-rb";
   version = tag;
 
@@ -128,17 +128,17 @@ buildDotnetModule rec {
       exec = "XIVLauncher.Core";
       icon = "xivlauncher";
       desktopName = "XIVLauncher-RB";
-      comment = meta.description;
+      comment = finalAttrs.meta.description;
       categories = [ "Game" ];
       startupWMClass = "XIVLauncher.Core";
     })
   ];
 
-  meta = with lib; {
+  meta = {
     description = "Custom launcher for FFXIV";
     homepage = "https://github.com/rankynbass/XIVLauncher.Core";
-    license = licenses.gpl3;
+    license = lib.licenses.gpl3Only;
     platforms = [ "x86_64-linux" ];
     mainProgram = "XIVLauncher.Core";
   };
-}
+})

@@ -16,7 +16,7 @@
     nixpkgs-linux-builder.url = "github:NixOS/nixpkgs/0bb8272318b4ca41bf0edc6224df3e3e3046b70d";
 
     # nix-darwin / mac related
-    nix-darwin.url = "github:LnL7/nix-darwin";
+    nix-darwin.url = "github:nix-darwin/nix-darwin";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     mac-app-util = {
       url = "github:hraban/mac-app-util";
