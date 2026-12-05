@@ -4,9 +4,15 @@ on:
   workflow_dispatch: {}
   schedule:
     - cron: "51 1 * * 6"
+  # A flake.lock change on main, such as the weekly update merging, leaves an
+  # open release-bump PR conflicting. Only release-bump runs on this event.
+  push:
+    branches: [main]
+    paths: [flake.lock]
 
 jobs:
   update-flake-lock:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -59,16 +65,26 @@ jobs:
   # released channel. It doesn't auto-merge, so the full build runs on every
   # host before a person merges it. home-manager, nix-darwin and stylix track
   # master to match nixos-unstable, so they need no release bump.
+  #
+  # While that PR is open, any flake.lock change on main makes it conflict.
+  # A lock file conflict is never resolved by hand, so this job rebuilds the
+  # branch from main instead, redoing the bump and force-pushing it. Commits
+  # pushed to the branch by hand are lost when it does.
   release-bump:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    concurrency:
+      group: release-bump
+      cancel-in-progress: false
 
     steps:
       # Checked out with the update token so the push below triggers CI.
+      # Full history, to tell whether an open PR's branch is behind main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           token: ${{ secrets.GH_TOKEN_FOR_UPDATES }}
+          fetch-depth: 0
 
       - name: Find the newest released stable channel
         id: detect
@@ -102,15 +118,30 @@ jobs:
             fi
           fi
 
+          # create: no PR yet. refresh: an open PR whose branch is behind
+          # main. A merged or closed PR, or one already on top of main, is
+          # left alone.
           branch="release-bump/nixos-${latest}"
-          if [ "$bump" = true ] \
-            && [ -n "$(gh pr list --head "$branch" --state all --json number --jq '.[].number')" ]; then
-            echo "A PR for ${branch} already exists"
-            bump=false
+          mode=create
+          if [ "$bump" = true ]; then
+            states=$(gh pr list --head "$branch" --state all --json state --jq '.[].state')
+            if printf '%s\n' "$states" | grep -qx OPEN; then
+              if git merge-base --is-ancestor origin/main "origin/${branch}"; then
+                echo "The open PR for ${branch} is already on top of main"
+                bump=false
+              else
+                echo "The open PR for ${branch} is behind main, rebuilding it"
+                mode=refresh
+              fi
+            elif [ -n "$states" ]; then
+              echo "A PR for ${branch} was already merged or closed"
+              bump=false
+            fi
           fi
 
           {
             echo "bump=${bump}"
+            echo "mode=${mode}"
             echo "current=${current}"
             echo "latest=${latest}"
             echo "branch=${branch}"
@@ -125,12 +156,13 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.CI_GITHUB_SSH_KEY }}
 
-      - name: Move nixpkgs-stable and open a PR
+      - name: Move nixpkgs-stable and open or rebuild the PR
         if: steps.detect.outputs.bump == 'true'
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN_FOR_UPDATES }}
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          MODE: ${{ steps.detect.outputs.mode }}
           CURRENT: ${{ steps.detect.outputs.current }}
           LATEST: ${{ steps.detect.outputs.latest }}
           BRANCH: ${{ steps.detect.outputs.branch }}
@@ -153,9 +185,15 @@ jobs:
           git config user.signingkey "$keyid"
           git config gpg.program "$RUNNER_TEMP/gpg-sign"
 
-          git switch -c "$BRANCH"
+          # -C starts the branch from main whether or not it exists already.
+          git switch -C "$BRANCH"
           git commit -S -am "chore(flake): move nixpkgs-stable to nixos-${LATEST}" \
             -m "NixOS ${LATEST} is released. nixos-${CURRENT} stops getting updates about a month after that."
+
+          if [ "$MODE" = refresh ]; then
+            git push --force-with-lease="${BRANCH}:origin/${BRANCH}" origin "$BRANCH"
+            exit 0
+          fi
           git push origin "$BRANCH"
 
           gh pr create --base main --head "$BRANCH" \

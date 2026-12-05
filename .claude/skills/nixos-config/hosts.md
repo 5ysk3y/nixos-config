@@ -69,6 +69,10 @@ fetch the private `nix-secrets` input.
 - `ci-full-build.yml` builds the hosts when what gets compiled changes,
   pushes the results to attic and posts an `nvd-summary` closure diff per
   host on the pull request.
-- `update-flake-lock.yaml` opens a flake.lock update every Saturday.
+- `update-flake-lock.yaml` opens a flake.lock update every Saturday. Its
+  `release-bump` job opens a PR moving `nixpkgs-stable` to a new NixOS
+  release, and rebuilds that PR from main whenever main's flake.lock
+  changes while it's open. Resolve a conflicted flake.lock by redoing the
+  bump on main, never by hand.
 - `audit-overlays.yaml` checks whether temporary overlays are still
   needed, on pull requests that change flake.lock.
