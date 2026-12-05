@@ -1,8 +1,7 @@
 # Single source of truth for macbook's overlays and their audit metadata.
 # See hosts/personal/gibson/overlays/overlay-entries.nix for the full convention
 # explanation (exempt vs meta, final vs prev discipline).
-{ inputs, ... }:
-{
+_: {
   permanent = final: prev: {
     qutebrowser = prev.qutebrowser.overrideAttrs (old: {
       # nixpkgs starts qutebrowser through a wrapper that runs its entry point
@@ -50,34 +49,5 @@
     });
   };
   tracked = [
-    {
-      id = "linux-builder-vz";
-      meta = {
-        strategy = "nixpkgs-version";
-        description = "Takes the linux-builder VM from an older nixpkgs whose VM image cache.nixos.org has";
-        # The builder VM's kernel. A kernel bump changes the VM's initrd,
-        # and that's when the builder goes uncached.
-        attr = "darwin.linux-builder-vz.nixosConfig.boot.kernelPackages.kernel.version";
-        threshold = "6.18.66";
-        evalAttr = "darwin.linux-builder-vz";
-        systems = [ "aarch64-darwin" ];
-        notes = "Remove together with the nixpkgs-linux-builder input in flake.nix. If the builder is still uncached when this retires, the darwin full build fails again: re-pin the input to a rev whose builder is cached and raise the threshold.";
-      };
-      # The VM's initrd and NixOS system are aarch64-linux derivations. Hydra
-      # has none cached for darwin.linux-builder-vz at the locked nixpkgs
-      # (its builds failed on a dependency from 21 to 24 Nov), and the darwin
-      # full build can't build them. nixos-unstable doesn't gate on any darwin
-      # job, so the channel moved on regardless. The pinned rev's builder is
-      # cached. nix-darwin's cores/memory overrides don't change those paths.
-      overlay = _final: prev: {
-        darwin = prev.darwin.overrideScope (
-          _: _: {
-            inherit (inputs.nixpkgs-linux-builder.legacyPackages.${prev.stdenv.hostPlatform.system}.darwin)
-              linux-builder-vz
-              ;
-          }
-        );
-      };
-    }
   ];
 }
