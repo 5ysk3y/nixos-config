@@ -23,8 +23,6 @@ let
 
   cfg = config.features.home.syncthing;
 
-  host = if cfg.deviceName != null then cfg.deviceName else hostname;
-
   enabledFolders = filterAttrs (_: f: f.enable) cfg.folders;
 
   allPeerNames = lib.unique (lib.concatLists (lib.mapAttrsToList (_: f: f.peers) enabledFolders));
@@ -49,7 +47,7 @@ let
       missingPeers = builtins.filter (peer: !(topology.devices ? ${peer})) folderCfg.peers;
     in
     if missingPeers != [ ] then
-      throw "Syncthing folder '${folderName}' on host '${host}' references unknown peer(s): ${builtins.concatStringsSep ", " missingPeers}"
+      throw "Syncthing folder '${folderName}' on host '${hostname}' references unknown peer(s): ${builtins.concatStringsSep ", " missingPeers}"
     else
       nameValuePair folderCfg.path {
         inherit (topoFolder) id label;
@@ -59,41 +57,10 @@ let
   ) enabledFolders;
 in
 {
-
-  imports = [
-    ./_linux-bootstrap.nix
-  ];
+  imports = [ ./_linux-bootstrap.nix ];
 
   options.features.home.syncthing = {
     enable = mkEnableOption "Declarative Syncthing";
-
-    deviceName = mkOption {
-      type = types.nullOr types.str;
-      default = null;
-      description = "Device name key used in shared Syncthing topology. Defaults to hostname.";
-    };
-
-    gui = {
-      address = mkOption {
-        type = types.str;
-        default = "127.0.0.1:8384";
-      };
-
-      tls = mkOption {
-        type = types.bool;
-        default = true;
-      };
-
-      theme = mkOption {
-        type = types.str;
-        default = "dark";
-      };
-
-      user = mkOption {
-        type = types.str;
-        default = vars.username;
-      };
-    };
 
     folders = mkOption {
       type = types.attrsOf (
@@ -134,7 +101,7 @@ in
 
                 markerFile = mkOption {
                   type = types.str;
-                  default = "${config.home.homeDirectory}/.local/state/syncthing-bootstrap/${name}.ready";
+                  default = "${config.xdg.stateHome}/syncthing-bootstrap/${name}.ready";
                 };
               };
             };
@@ -149,8 +116,8 @@ in
     {
       assertions = [
         {
-          assertion = topology.devices ? ${host};
-          message = "features.home.syncthing.deviceName '${host}' must exist in shared Syncthing topology.";
+          assertion = topology.devices ? ${hostname};
+          message = "Syncthing: this host, '${hostname}', isn't a device in _topology.nix.";
         }
       ];
 
@@ -178,11 +145,12 @@ in
         key = config.sops.secrets."syncthing-key".path;
 
         guiCredentials = {
-          username = cfg.gui.user;
+          inherit (vars) username;
           passwordFile = config.sops.secrets."services/syncthing/pass".path;
         };
 
-        guiAddress = cfg.gui.address;
+        # The bootstrap (_linux-bootstrap.nix) reads this too
+        guiAddress = "127.0.0.1:8384";
 
         overrideFolders = true;
         overrideDevices = false;
@@ -196,7 +164,8 @@ in
           };
 
           gui = {
-            inherit (cfg.gui) tls theme;
+            tls = true;
+            theme = "dark";
           };
 
           devices = peerDevices;

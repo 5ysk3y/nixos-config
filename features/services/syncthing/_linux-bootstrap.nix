@@ -17,18 +17,20 @@ let
 
   bootstrapFolders = filterAttrs (_: f: f.enable && f.bootstrap.enable) cfg.folders;
 
-  firstBootstrapFolder = builtins.head (builtins.attrNames bootstrapFolders);
+  bootstrapFolder = builtins.head (builtins.attrNames bootstrapFolders);
 
-  folderCfg = bootstrapFolders.${firstBootstrapFolder};
+  folderCfg = bootstrapFolders.${bootstrapFolder};
 
   inherit (folderCfg.bootstrap) markerFile;
   folderPath = folderCfg.path;
   # Restored once the first sync completes
   finalType = folderCfg.type;
   # The REST API addresses folders by their Syncthing ID, not this option's name
-  folderId = topology.folders.${firstBootstrapFolder}.id;
+  folderId = topology.folders.${bootstrapFolder}.id;
 
-  syncthingConfigFile = "${config.home.homeDirectory}/.local/state/syncthing/config.xml";
+  syncthingConfigFile = "${config.xdg.stateHome}/syncthing/config.xml";
+  # The GUI, which serves the REST API
+  inherit (config.services.syncthing) guiAddress;
 
   # syncthing-init adds the folder as its declared type and Syncthing scans it
   # straight away, before the bootstrap can make it receive-only. Anything
@@ -42,6 +44,13 @@ let
 in
 {
   config = mkIf (pkgs.stdenv.hostPlatform.isLinux && bootstrapFolders != { }) {
+    assertions = [
+      {
+        assertion = builtins.length (builtins.attrNames bootstrapFolders) == 1;
+        message = "Syncthing: the bootstrap handles one folder, but bootstrap.enable is set on ${toString (builtins.attrNames bootstrapFolders)}.";
+      }
+    ];
+
     systemd.user.services.syncthing-bootstrap-hold = {
       Unit = {
         Description = "Hold the Syncthing bootstrap folder until its first sync";
@@ -114,6 +123,7 @@ in
               folder_path=${escapeShellArg folderPath}
               folder_id=${escapeShellArg folderId}
               config_file=${escapeShellArg syncthingConfigFile}
+              gui=${escapeShellArg guiAddress}
               ignore_file=${escapeShellArg ignoreFile}
               saved_ignore_file=${escapeShellArg savedIgnoreFile}
               hold_line=${escapeShellArg holdLine}
@@ -139,12 +149,12 @@ in
               api_base=""
               curl_extra=()
               for _ in $(seq 1 60); do
-                if curl -fsS "http://127.0.0.1:8384/rest/noauth/health" >/dev/null 2>&1; then
-                  api_base="http://127.0.0.1:8384"
+                if curl -fsS "http://$gui/rest/noauth/health" >/dev/null 2>&1; then
+                  api_base="http://$gui"
                   break
                 fi
-                if curl -kfsS "https://127.0.0.1:8384/rest/noauth/health" >/dev/null 2>&1; then
-                  api_base="https://127.0.0.1:8384"
+                if curl -kfsS "https://$gui/rest/noauth/health" >/dev/null 2>&1; then
+                  api_base="https://$gui"
                   curl_extra=(-k)
                   break
                 fi
