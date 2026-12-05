@@ -26,7 +26,7 @@ My main desktop PC.
 - Disk is LUKS2, then LVM, with a 32G swap volume that also holds the
   hibernation image (`disko.nix`). The games disk is optional at boot.
 - Hyprland desktop with HDR, monitors as described and OpenRGB controlled case
-  lighting.
+  lighting (`rgb.nix`).
 - Backups handled with restic to a networked backup host (`backup.nix`).
 - Nix builds are capped at 4 jobs of 4 cores, as per the CPU.
 

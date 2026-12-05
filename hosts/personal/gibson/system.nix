@@ -1,25 +1,12 @@
-# Gibson NixOS Main Configuration
+# gibson's NixOS settings that no other host shares. Its profiles are in
+# default.nix, and the larger pieces of its setup have a file each here.
 {
   config,
-  lib,
   pkgs,
   vars,
   inputs,
   ...
 }:
-let
-  # Each kind of sleep reaches one of these targets once it has woken up
-  sleepTargets = [
-    "suspend.target"
-    "hibernate.target"
-    "hybrid-sleep.target"
-    "suspend-then-hibernate.target"
-  ];
-
-  # The desk lighting colour, which the case breathes in (openrgb-breathe)
-  rgbColour = "0000FF";
-  openrgbPort = config.services.hardware.openrgb.server.port;
-in
 {
   imports = [
     ./hardware-configuration.nix
@@ -27,6 +14,7 @@ in
     ./bootstrap.nix
     ./disko.nix
     ./early-kms.nix
+    ./rgb.nix
     ./speakers.nix
     inputs.disko.nixosModules.disko
     inputs.self.modules.nixos.nvidia
@@ -56,115 +44,6 @@ in
     };
   };
 
-  systemd = {
-    services = {
-      reenable-monitors = {
-        description = "Re-enable DRM outputs forced off for Plymouth boot splash";
-        after = [ "plymouth-quit.service" ];
-        before = [ "display-manager.service" ];
-        wantedBy = [ "graphical.target" ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-          ExecStart = pkgs.writeShellScript "reenable-side-monitors" ''
-            for conn in DP-2 HDMI-A-1; do
-                for f in /sys/class/drm/card*-$conn/status; do
-                [ -e "$f" ] && echo detect > "$f"
-                done
-            done
-          '';
-        };
-      };
-
-      # The RAM stays powered while suspended, and so do the RGB controllers
-      # on its sticks, which keep showing their last colour. Setting them
-      # black first keeps the case dark. openrgb-breathe stops first (it
-      # conflicts with sleep.target) so it can't light them again.
-      # rgb-restore-after-sleep sets the desk lighting again on wake.
-      rgb-off-before-sleep = {
-        description = "Turn the RGB lighting off before sleep";
-        wantedBy = [ "sleep.target" ];
-        before = [ "sleep.target" ];
-        after = [ "openrgb-breathe.service" ];
-        serviceConfig = {
-          Type = "oneshot";
-          User = vars.username;
-          ExecStart = "${config.services.hardware.openrgb.package}/bin/openrgb -c 000000 -m Direct";
-          # Never hold up the sleep for long
-          TimeoutStartSec = 20;
-        };
-      };
-
-      # Given colour options, the server sets every device to the desk colour
-      # once it has found them, then keeps serving. openrgb-breathe takes over
-      # the case from there. The mouse keeps this static colour.
-      openrgb.serviceConfig.ExecStart = lib.mkForce (
-        lib.escapeShellArgs [
-          (lib.getExe config.services.hardware.openrgb.package)
-          "--server"
-          "--server-port"
-          openrgbPort
-          "-c"
-          rgbColour
-          "-m"
-          "Direct"
-        ]
-      );
-
-      # The OpenRGB server finds its devices only when it starts. A hibernate
-      # restores it as it was, but the RAM sticks and USB devices have lost
-      # power and come back reset, so its view of them is stale. Restarting
-      # it after every sleep finds them again as they are now and sets the
-      # desk lighting on them.
-      rgb-restore-after-sleep = {
-        description = "Restart OpenRGB to restore the RGB lighting after sleep";
-        wantedBy = sleepTargets;
-        after = sleepTargets;
-        serviceConfig = {
-          Type = "oneshot";
-          ExecStart = "${pkgs.systemd}/bin/systemctl restart openrgb.service";
-        };
-      };
-
-      # Breathes the case lighting in step through the OpenRGB server. The
-      # controllers' own breathing modes run at their own speeds and the RAM
-      # has none, so one clock drives them all instead. It starts and
-      # restarts with the server, so rgb-restore-after-sleep brings it back
-      # on wake. The mouse stays static, since a wireless mouse would spend
-      # battery taking 25 updates a second.
-      openrgb-breathe = {
-        description = "Breathe the RGB lighting in step";
-        wantedBy = [ "openrgb.service" ];
-        partOf = [ "openrgb.service" ];
-        after = [ "openrgb.service" ];
-        conflicts = [ "sleep.target" ];
-        before = [ "sleep.target" ];
-        environment = {
-          BREATHE_COLOUR = rgbColour;
-          BREATHE_PERIOD = "8";
-          BREATHE_EXCLUDE = "Aerox";
-          OPENRGB_PORT = toString openrgbPort;
-        };
-        serviceConfig = {
-          ExecStart = "${
-            pkgs.python3.withPackages (ps: [ ps.openrgb-python ])
-          }/bin/python -I ${./applications/openrgb/breathe.py}";
-          # Until the server is listening, and whenever it goes away
-          Restart = "always";
-          RestartSec = 3;
-          DynamicUser = true;
-          PrivateDevices = true;
-          ProtectHome = true;
-          RestrictAddressFamilies = [
-            "AF_INET"
-            "AF_INET6"
-          ];
-        };
-      };
-    };
-  };
-
-  # List packages installed in system profile. To search, run: $ nix search wget
   environment = {
     systemPackages = with pkgs; [
       ddcutil
@@ -180,7 +59,6 @@ in
     ];
   };
 
-  # Security Ruleset
   services = {
     pipewire = {
       wireplumber = {
@@ -207,18 +85,7 @@ in
         SUBSYSTEM=="video4linux", KERNEL=="video[0-9]*", ATTR{index}=="0", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="082d", RUN+="${pkgs.v4l-utils}/bin/v4l2-ctl -d $devnode -c tilt_absolute=20000 -c zoom_absolute=150"
       '';
     };
-
-    hardware = {
-      openrgb = {
-        enable = true;
-        motherboard = "amd";
-      };
-    };
   };
-
-  # End Services
-
-  # Start Programs
 
   programs = {
     # Libraries some games expect inside Steam's runtime
@@ -265,15 +132,8 @@ in
     };
   };
 
-  sops = {
-    secrets = {
-      # System
-      "system/gibson_user_pass" = {
-        neededForUsers = true;
-      };
-    };
-
-  };
+  # The user's password hash, read before users are created
+  sops.secrets."system/gibson_user_pass".neededForUsers = true;
 
   features.system.pentesting.externalInterface = "enp7s0";
 
@@ -282,5 +142,7 @@ in
     kwinOutputConfig = ./applications/sddm/kwinoutputconfig.json;
   };
 
-  system.stateVersion = "23.11"; # Did you read the comment?
+  # The NixOS release gibson was first installed with. Read the release
+  # notes before changing it.
+  system.stateVersion = "23.11";
 }
