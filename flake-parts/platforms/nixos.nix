@@ -3,7 +3,6 @@
   lib,
   inputs,
   infraLib,
-  nixpkgsConfig,
   ...
 }:
 let
@@ -12,28 +11,17 @@ let
   mkNixosHost =
     host:
     let
-      packages = infraLib.pkgsFor host.system;
       # kind = "nixos-minimal" hosts get neither sops-nix nor Home Manager
       # (see the `kind` option in flake-parts/hosts/registry.nix).
       hasSecretsAndHome = host.kind == "nixos";
     in
     inputs.nixpkgs.lib.nixosSystem {
-      specialArgs = {
-        inherit inputs;
-        inherit (host) hostname system vars;
-        inherit (packages) pkgs-stable;
-      };
+      specialArgs = infraLib.hostSpecialArgs host;
 
       modules =
         host.systemProfiles
         ++ host.modules
-        ++ [
-          {
-            nixpkgs.config = nixpkgsConfig;
-            nixpkgs.hostPlatform = host.system;
-            networking.hostName = host.hostname;
-          }
-        ]
+        ++ [ (infraLib.hostModule host) ]
         ++ lib.optionals hasSecretsAndHome [
           inputs.sops-nix.nixosModules.sops
         ]
@@ -41,9 +29,6 @@ let
           infraLib.mkHomeManagerModule {
             platformModule = inputs.home-manager.nixosModules.home-manager;
             inherit host;
-            extraSpecialArgs = {
-              inherit (packages) pkgs-stable;
-            };
           }
         );
     };
