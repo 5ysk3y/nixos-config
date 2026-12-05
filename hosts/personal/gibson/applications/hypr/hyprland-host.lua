@@ -288,7 +288,6 @@ return function(WS)
     hl.exec_cmd("[group new lock] discord")
     hl.exec_cmd("[group new lock] cider-2")
     hl.exec_cmd("[group new lock] qutebrowser")
-    hl.exec_cmd([[mpvpaper '*' "$HOME"/.config/Wallpapers/Cyberpunk/Cyberpunk-2077-Game-4K-Animated-Desktop.mp4 --mpv-options="profile=wallpaper" -f]])
     hl.exec_cmd("bitwarden")
     hl.exec_cmd([[kitty -1 --directory "$HOME/nixos-config"]])
     -- Grouped with qutebrowser, Cider and Discord by the window.open hook
