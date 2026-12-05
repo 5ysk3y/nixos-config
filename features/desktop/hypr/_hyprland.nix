@@ -2,12 +2,13 @@
   config,
   lib,
   pkgs,
+  vars,
   ...
 }:
 {
   options.features.home.hyprland.luaConfig = lib.mkOption {
     type = lib.types.path;
-    description = "Host level hyprland.lua config file";
+    description = "Host-level Hyprland Lua file. It returns a function taking the workspace names (WS) and a table of values from Nix (configDir).";
   };
 
   config = {
@@ -141,7 +142,7 @@
           hl.env("HYPRCURSOR_THEME", "${config.home.pointerCursor.name}")
           hl.env("HYPRCURSOR_SIZE", "${toString config.home.pointerCursor.size}")
         ''}
-        require("hyprland-host")(WS)
+        require("hyprland-host")(WS, { configDir = "${vars.configDir}" })
       '';
     };
   };
