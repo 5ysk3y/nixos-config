@@ -2,7 +2,11 @@
 # Commit titles: <type>(<scope>): <summary>, 72 characters at most in all
 # (.github/gitmessage). Git's own merge, revert and fixup/squash/amend
 # titles pass as git writes them: this hook also runs for `git merge`.
-first=$(head -n 1 "$1")
+#
+# Git runs this hook before it strips the template's comment lines, so the
+# title can sit below them. The message is checked as git will store it.
+message=$(git stripspace --strip-comments <"$1")
+first=$(head -n 1 <<<"$message")
 
 case "$first" in
   "Merge "* | "Revert \""* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
@@ -22,8 +26,8 @@ if (( ${#first} > 72 )); then
   exit 1
 fi
 
-second=$(sed -n 2p "$1")
-if [[ -n $second && $second != \#* ]]; then
+second=$(sed -n 2p <<<"$message")
+if [[ -n $second ]]; then
   echo "✗ Leave a blank line between the title and the body."
   exit 1
 fi
