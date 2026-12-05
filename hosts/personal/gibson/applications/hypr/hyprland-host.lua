@@ -1,4 +1,6 @@
-return function(WS)
+return function(WS, vars)
+  local terminal = 'kitty -1 --directory "' .. vars.configDir .. '"'
+
   hl.config({
     render = {
       direct_scanout = 1,
@@ -96,7 +98,7 @@ return function(WS)
   ------------------------------------------------------------------------
   -- KEYBINDS: apps / launchers
   ------------------------------------------------------------------------
-  hl.bind("SUPER + code:36", hl.dsp.exec_cmd([[kitty -1 --directory "$HOME/nixos-config"]]))
+  hl.bind("SUPER + code:36", hl.dsp.exec_cmd(terminal))
   hl.bind("SUPER + D", hl.dsp.exec_cmd("fuzzel"))
   hl.bind("SUPER + X", hl.dsp.exec_cmd("makoctl dismiss"))
 
@@ -289,7 +291,7 @@ return function(WS)
     hl.exec_cmd("[group new lock] cider-2")
     hl.exec_cmd("[group new lock] qutebrowser")
     hl.exec_cmd("bitwarden")
-    hl.exec_cmd([[kitty -1 --directory "$HOME/nixos-config"]])
+    hl.exec_cmd(terminal)
     -- Grouped with qutebrowser, Cider and Discord by the window.open hook
     -- above
     hl.exec_cmd("claude-desktop")
