@@ -19,6 +19,9 @@
     # mismatch that doesn't exist. Turn it back on if either input is ever
     # pinned to a release branch.
     enableReleaseChecks = false;
+    # Stylix's overlays restyle packages through nixpkgs.overlays, which
+    # Home Manager ignores under home-manager.useGlobalPkgs
+    overlays.enable = false;
     base16Scheme = "${pkgs.base16-schemes}/share/themes/tokyo-city-dark.yaml";
     polarity = "dark";
 
