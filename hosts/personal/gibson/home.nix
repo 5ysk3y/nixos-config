@@ -29,6 +29,29 @@
     ];
   };
 
+  # The animated wallpaper on every monitor. mpv 0.42.0 grows by about
+  # 2 GB a day looping this file, so the cgroup caps it. Above MemoryHigh
+  # the leaked pages, which are never touched again, are pushed to swap,
+  # and once MemorySwapMax is used up the kernel kills it and systemd
+  # restarts it, about every two days.
+  systemd.user.services.mpvpaper = {
+    Unit = {
+      Description = "Animated wallpaper";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecCondition = "${pkgs.runtimeShell} -c '[ -n \"$WAYLAND_DISPLAY\" ]'";
+      ExecStart = "${lib.getExe pkgs.mpvpaper} \"*\" \"${config.xdg.configHome}/Wallpapers/Cyberpunk/Cyberpunk-2077-Game-4K-Animated-Desktop.mp4\" --mpv-options=profile=wallpaper";
+      Restart = "always";
+      RestartSec = 1;
+      MemoryHigh = "1G";
+      MemoryMax = "1536M";
+      MemorySwapMax = "4G";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
   # OpenRGB's device and profile settings (services.hardware.openrgb)
   xdg.configFile."OpenRGB/OpenRGB.json".text = builtins.readFile ./applications/openrgb/openrgb.json;
 
