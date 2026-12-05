@@ -41,6 +41,34 @@ in
     };
 
     initContent = ''
+      # Replaces the PROMPT of oh-my-zsh's gentoo theme to keep it short in
+      # tiled terminals. Inside a git repo the path is the repo's name plus
+      # any subdirectory, so every worktree reads as its main repo and the
+      # branch says which one it is. Elsewhere it is the last two
+      # directories. user@host only shows over SSH, and branch names past
+      # 30 characters are cut short with an ellipsis.
+      _prompt_dir_update() {
+        local top common dir
+        if top=$(git rev-parse --show-toplevel 2>/dev/null) \
+          && common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+          dir=''${''${common%/.git}:t}''${''${PWD:A}#$top}
+        else
+          dir=''${(%):-%2~}
+        fi
+        _prompt_dir=''${dir//\%/%%}
+      }
+      add-zsh-hook precmd _prompt_dir_update
+
+      +vi-short-branch() {
+        (( ''${#hook_com[branch]} > 30 )) && hook_com[branch]="''${hook_com[branch][1,29]}…"
+      }
+      zstyle ':vcs_info:git*+set-message:*' hooks untracked-git short-branch
+
+      if [[ -n $SSH_CONNECTION ]]; then
+        _prompt_host='%(!..%n@)%m '
+      fi
+      PROMPT='%B%(!.%F{red}.%F{green})''${_prompt_host}%F{blue}''${_prompt_dir} ''${vcs_info_msg_0_}%F{blue}%(!.#.$)%k%b%f '
+
       vim() {
         emacsclient -t "$@"
       }
