@@ -1,0 +1,120 @@
+# The RGB lighting, driven by the OpenRGB server.
+#
+# The server sets every device to the desk colour, and openrgb-breathe
+# then breathes the case in that colour while the mouse stays static.
+# Before a sleep the lighting goes dark, and after waking the server
+# restarts and sets it again.
+{
+  config,
+  lib,
+  pkgs,
+  vars,
+  ...
+}:
+let
+  # Each kind of sleep reaches one of these targets once it has woken up
+  sleepTargets = [
+    "suspend.target"
+    "hibernate.target"
+    "hybrid-sleep.target"
+    "suspend-then-hibernate.target"
+  ];
+
+  # The desk lighting colour, which the case breathes in (openrgb-breathe)
+  rgbColour = "0000FF";
+  openrgbPort = config.services.hardware.openrgb.server.port;
+in
+{
+  services.hardware.openrgb = {
+    enable = true;
+    motherboard = "amd";
+  };
+
+  systemd.services = {
+    # The RAM stays powered while suspended, and so do the RGB controllers
+    # on its sticks, which keep showing their last colour. Setting them
+    # black first keeps the case dark. openrgb-breathe stops first (it
+    # conflicts with sleep.target) so it can't light them again.
+    # rgb-restore-after-sleep sets the desk lighting again on wake.
+    rgb-off-before-sleep = {
+      description = "Turn the RGB lighting off before sleep";
+      wantedBy = [ "sleep.target" ];
+      before = [ "sleep.target" ];
+      after = [ "openrgb-breathe.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        User = vars.username;
+        ExecStart = "${config.services.hardware.openrgb.package}/bin/openrgb -c 000000 -m Direct";
+        # Never hold up the sleep for long
+        TimeoutStartSec = 20;
+      };
+    };
+
+    # Given colour options, the server sets every device to the desk colour
+    # once it has found them, then keeps serving. openrgb-breathe takes over
+    # the case from there. The mouse keeps this static colour.
+    openrgb.serviceConfig.ExecStart = lib.mkForce (
+      lib.escapeShellArgs [
+        (lib.getExe config.services.hardware.openrgb.package)
+        "--server"
+        "--server-port"
+        openrgbPort
+        "-c"
+        rgbColour
+        "-m"
+        "Direct"
+      ]
+    );
+
+    # The OpenRGB server finds its devices only when it starts. A hibernate
+    # restores it as it was, but the RAM sticks and USB devices have lost
+    # power and come back reset, so its view of them is stale. Restarting
+    # it after every sleep finds them again as they are now and sets the
+    # desk lighting on them.
+    rgb-restore-after-sleep = {
+      description = "Restart OpenRGB to restore the RGB lighting after sleep";
+      wantedBy = sleepTargets;
+      after = sleepTargets;
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${pkgs.systemd}/bin/systemctl restart openrgb.service";
+      };
+    };
+
+    # Breathes the case lighting in step through the OpenRGB server. The
+    # controllers' own breathing modes run at their own speeds and the RAM
+    # has none, so one clock drives them all instead. It starts and
+    # restarts with the server, so rgb-restore-after-sleep brings it back
+    # on wake. The mouse stays static, since a wireless mouse would spend
+    # battery taking 25 updates a second.
+    openrgb-breathe = {
+      description = "Breathe the RGB lighting in step";
+      wantedBy = [ "openrgb.service" ];
+      partOf = [ "openrgb.service" ];
+      after = [ "openrgb.service" ];
+      conflicts = [ "sleep.target" ];
+      before = [ "sleep.target" ];
+      environment = {
+        BREATHE_COLOUR = rgbColour;
+        BREATHE_PERIOD = "8";
+        BREATHE_EXCLUDE = "Aerox";
+        OPENRGB_PORT = toString openrgbPort;
+      };
+      serviceConfig = {
+        ExecStart = "${
+          pkgs.python3.withPackages (ps: [ ps.openrgb-python ])
+        }/bin/python -I ${./applications/openrgb/breathe.py}";
+        # Until the server is listening, and whenever it goes away
+        Restart = "always";
+        RestartSec = 3;
+        DynamicUser = true;
+        PrivateDevices = true;
+        ProtectHome = true;
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+        ];
+      };
+    };
+  };
+}
