@@ -30,8 +30,9 @@ reaches a host, follow its name from `config.flake.modules` through
 
 ## 2. See what it does to each changed host
 
-- On a pull request, read the `nvd-summary` closure diff that
-  `ci-full-build.yml` posts per host before building anything locally.
+- On the weekly flake.lock PR, read the `nvd-summary` closure diffs that
+  `ci-full-build.yml` posts for gibson and the macbook before building
+  anything locally. No other PR gets one.
 - Locally, build only when the closure matters, such as a flake.lock
   update or a package or overlay change, then diff with
   `nix run .#nvd-summary -- OLD NEW`, where OLD is the base build or
