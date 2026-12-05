@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   pkgs,
   ...
 }:
@@ -20,12 +21,7 @@ let
     ];
   };
 
-  sleepTargets = [
-    "suspend.target"
-    "hibernate.target"
-    "hybrid-sleep.target"
-    "suspend-then-hibernate.target"
-  ];
+  inherit (inputs.self.lib) sleepTargets;
 in
 {
   users.groups.attic-watch-store = { };
