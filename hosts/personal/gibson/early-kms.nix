@@ -26,6 +26,7 @@
 # the journal of a boot where the restore failed.
 {
   config,
+  lib,
   pkgs,
   utils,
   ...
@@ -33,6 +34,16 @@
 let
   resumeDevice = config.boot.resumeDevice;
   resumeDeviceUnit = "${utils.escapeSystemdPath resumeDevice}.device";
+
+  # The outputs a video=<output>:d kernel parameter turns off
+  # (hardware-configuration.nix)
+  forcedOff = lib.concatMap (
+    p:
+    let
+      output = builtins.match "video=([^:]+):d" p;
+    in
+    if output == null then [ ] else output
+  ) config.boot.kernelParams;
 in
 {
   boot.initrd.kernelModules = [
@@ -41,9 +52,9 @@ in
     "nvidia_drm"
   ];
 
-  # The video= parameters turn the side monitors off, so Plymouth and the
-  # LUKS prompt show on the main monitor only. Once Plymouth has quit,
-  # this has the kernel detect them again before the display manager
+  # The video=<output>:d parameters turn the side monitors off, so Plymouth
+  # and the LUKS prompt show on the main monitor only. Once Plymouth has
+  # quit, this has the kernel detect them again before the display manager
   # starts.
   systemd.services.reenable-monitors = {
     description = "Re-enable DRM outputs forced off for Plymouth boot splash";
@@ -54,10 +65,12 @@ in
       Type = "oneshot";
       RemainAfterExit = true;
       ExecStart = pkgs.writeShellScript "reenable-side-monitors" ''
-        for conn in DP-2 HDMI-A-1; do
-            for f in /sys/class/drm/card*-$conn/status; do
-            [ -e "$f" ] && echo detect > "$f"
-            done
+        for conn in ${lib.escapeShellArgs forcedOff}; do
+          for f in /sys/class/drm/card*-"$conn"/status; do
+            if [ -e "$f" ]; then
+              echo detect > "$f"
+            fi
+          done
         done
       '';
     };

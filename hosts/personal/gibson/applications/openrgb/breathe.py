@@ -83,9 +83,12 @@ def main():
             break
         time.sleep(1)
         client.update()
-    devices = set_direct([d for d in client.devices if wanted(d)])
-    names = [d.name for d in devices]
-    print("breathing " + ", ".join(names), flush=True)
+    found = [d for d in client.devices if wanted(d)]
+    # Every wanted device the server reports, Direct mode or not, so a
+    # rescan only redoes set_direct when that list changes
+    seen = [d.name for d in found]
+    devices = set_direct(found)
+    print("breathing " + ", ".join(d.name for d in devices), flush=True)
 
     last = None
     began = last_scan = time.monotonic()
@@ -98,10 +101,10 @@ def main():
         if started - last_scan > rescan:
             client.update()
             fresh = [d for d in client.devices if wanted(d)]
-            if [d.name for d in fresh] != names:
+            if [d.name for d in fresh] != seen:
+                seen = [d.name for d in fresh]
                 devices = set_direct(fresh)
-                names = [d.name for d in fresh]
-                print("breathing " + ", ".join(names), flush=True)
+                print("breathing " + ", ".join(d.name for d in devices), flush=True)
                 last = None
             last_scan = started
 
