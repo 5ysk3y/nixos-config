@@ -6,7 +6,7 @@
     # Primary: used for all NixOS and darwin builds
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     # Stable: used for selectively pinning packages that need stability
-    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.11";
 
     # nix-darwin / mac related
     nix-darwin.url = "github:nix-darwin/nix-darwin";
