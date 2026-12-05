@@ -175,7 +175,7 @@ let
         speaker-tune delay                line the two speakers up by ear
         speaker-tune compare              switch between tuned and flat EQ
         speaker-tune set SPEAKER FILTER:CONTROL VALUE
-                                          e.g. set sides boom:Gain -4
+                                          e.g. set monitor bass:Gain 4
 
       Speakers: sides, monitor
       EOF
