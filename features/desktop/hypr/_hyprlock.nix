@@ -14,15 +14,39 @@ let
   # touch, starts a new request each time one times out or fails, and sends
   # hyprlock SIGUSR1 (its unlock signal) once one succeeds. After resume, the
   # next request finds the key again as soon as it's back on USB.
+  #
+  # Nobody unlocks with the displays off, so the loop only asks for a touch
+  # while Hyprland has at least one display powered on, and cancels a request
+  # when the last one turns off. A failed hyprctl query counts as on, so the
+  # key keeps working if the check ever breaks. The kernel's dpms attribute
+  # isn't used, as it reads Off on NVIDIA whether the displays are on or not.
   wrapper = pkgs.writeShellScript "hyprlock" ''
+    screen_on() {
+      monitors=$(${osConfig.programs.hyprland.package}/bin/hyprctl monitors -j 2>/dev/null) || return 0
+      rc=0
+      ${pkgs.jq}/bin/jq -e 'any(.[]; .dpmsStatus)' <<<"$monitors" >/dev/null || rc=$?
+      [ "$rc" -ne 1 ]
+    }
+
     ${pkgs.hyprlock}/bin/hyprlock "$@" &
     lock=$!
     user=$(${pkgs.coreutils}/bin/id -un)
     (
       while kill -0 "$lock" 2>/dev/null; do
-        if ${pkgs.pamtester}/bin/pamtester hyprlock-u2f "$user" authenticate >/dev/null 2>&1; then
-          kill -USR1 "$lock"
-          exit
+        if screen_on; then
+          ${pkgs.pamtester}/bin/pamtester hyprlock-u2f "$user" authenticate >/dev/null 2>&1 &
+          request=$!
+          while kill -0 "$request" 2>/dev/null; do
+            if ! screen_on; then
+              kill "$request" 2>/dev/null
+              break
+            fi
+            sleep 1
+          done
+          if wait "$request"; then
+            kill -USR1 "$lock"
+            exit
+          fi
         fi
         sleep 1
       done
