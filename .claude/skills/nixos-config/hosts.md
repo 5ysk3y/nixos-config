@@ -66,9 +66,11 @@ fetch the private `nix-secrets` input.
 - `ci-checks.yml` runs statix, the hook checks, `nix flake check` and the
   macbook eval on pull requests and pushes to main that touch relevant
   files.
-- `ci-full-build.yml` builds the hosts when what gets compiled changes,
-  pushes the results to attic and posts an `nvd-summary` closure diff per
-  host on the pull request.
+- `ci-full-build.yml` builds the hosts on pull requests that change
+  flake.lock, or when run by hand with `force_full_build`, and pushes the
+  results to attic. Other changes are only evaluated by `ci-checks.yml`.
+  On the weekly flake.lock PR it also posts gibson's and the macbook's
+  `nvd-summary` closure diffs as one comment.
 - `update-flake-lock.yaml` opens a flake.lock update every Saturday. Its
   `release-bump` job opens a PR moving `nixpkgs-stable` to a new NixOS
   release, and rebuilds that PR from main whenever main's flake.lock
