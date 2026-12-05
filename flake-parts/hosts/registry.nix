@@ -251,10 +251,7 @@ in
                   # nixpkgs reports. Home Manager's master branch and
                   # nixos-unstable change release numbers at different times,
                   # so the warning fires around every release for no reason.
-                  {
-                    home.enableNixpkgsReleaseCheck = false;
-                    stylix.overlays.enable = lib.mkForce false;
-                  }
+                  { home.enableNixpkgsReleaseCheck = false; }
                 ];
 
                 users.${host.vars.username} = {
@@ -265,8 +262,6 @@ in
               };
             }
           ];
-
       };
-
   };
 }
