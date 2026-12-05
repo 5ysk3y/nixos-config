@@ -17,6 +17,19 @@ let
   # q closes the window and returns focus to the previous workspace
   hyprlandQuit = "run \"/bin/sh\" \"-c\" \"$(which hyprctl) --batch 'dispatch hl.dsp.window.close(); dispatch hl.dsp.focus({ workspace = [[m-1]] })'\"";
 
+  # Surround tracks (5.1, 7.1) folded down to stereo with the dialogue up
+  # front and the gap between quiet and loud scenes narrowed, as a cinema
+  # mix played straight to stereo speakers buries voices under the effects.
+  # pan's "<" scales each side so it can't clip, and dynaudnorm then levels
+  # the result. aformat first lays every surround layout out as 7.1, so pan
+  # finds the channels it names. Stereo tracks never enter this profile.
+  surroundProfile = {
+    profile-desc = "Fold surround down to stereo with clear dialogue";
+    profile-cond = ''get("audio-params/channel-count", 2) > 2'';
+    profile-restore = "copy";
+    af = "lavfi=[aformat=channel_layouts=7.1,pan=stereo|FL<1.0*FC+0.6*FL+0.4*SL+0.3*BL+0.5*LFE|FR<1.0*FC+0.6*FR+0.4*SR+0.3*BR+0.5*LFE,dynaudnorm=f=150:g=15:p=0.9:m=8]";
+  };
+
   # qutebrowser's profile, for yt-dlp's cookies
   qutebrowserData =
     if isDarwin then "~/Library/Application Support/qutebrowser" else "~/.local/share/qutebrowser";
@@ -93,7 +106,10 @@ in
           q run "/bin/sh" "-c" "hyprctl --batch 'dispatch hl.dsp.window.close(); dispatch hl.dsp.focus({ workspace = [[m-1]] })'"
         '';
 
-        "jellyfin-mpv-shim/mpv.conf".text = builtins.readFile ./files/jellyfin-mpv-shim/mpv.conf;
+        "jellyfin-mpv-shim/mpv.conf".text =
+          builtins.readFile ./files/jellyfin-mpv-shim/mpv.conf
+          + "\n"
+          + lib.generators.toINI { } { surround = surroundProfile; };
       };
 
       home.packages = with pkgs; [
@@ -121,6 +137,8 @@ in
             vd-lavc-dr = "no";
             target-colorspace-hint-mode = "source";
           };
+
+          profiles.surround = surroundProfile;
 
           profiles.wallpaper = {
             vo = "gpu";
