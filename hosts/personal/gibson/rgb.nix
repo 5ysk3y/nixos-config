@@ -8,7 +8,6 @@
   config,
   lib,
   pkgs,
-  vars,
   ...
 }:
 let
@@ -23,6 +22,20 @@ let
   # The desk lighting colour, which the case breathes in (openrgb-breathe)
   rgbColour = "0000FF";
   openrgbPort = config.services.hardware.openrgb.server.port;
+
+  # Runs the scripts that talk to the OpenRGB server
+  openrgbPython = "${pkgs.python3.withPackages (ps: [ ps.openrgb-python ])}/bin/python -I";
+
+  # What those scripts need to reach the server on localhost, and no more
+  openrgbClientSandbox = {
+    DynamicUser = true;
+    PrivateDevices = true;
+    ProtectHome = true;
+    RestrictAddressFamilies = [
+      "AF_INET"
+      "AF_INET6"
+    ];
+  };
 in
 {
   services.hardware.openrgb = {
@@ -34,17 +47,22 @@ in
     # The RAM stays powered while suspended, and so do the RGB controllers
     # on its sticks, which keep showing their last colour. Setting them
     # black first keeps the case dark. openrgb-breathe stops first (it
-    # conflicts with sleep.target) so it can't light them again.
+    # conflicts with sleep.target) so it can't light them again. The script
+    # waits until the server has written black to the hardware, which the
+    # openrgb command doesn't, so the sleep can't freeze a stick still lit.
     # rgb-restore-after-sleep sets the desk lighting again on wake.
     rgb-off-before-sleep = {
       description = "Turn the RGB lighting off before sleep";
       wantedBy = [ "sleep.target" ];
       before = [ "sleep.target" ];
-      after = [ "openrgb-breathe.service" ];
-      serviceConfig = {
+      after = [
+        "openrgb.service"
+        "openrgb-breathe.service"
+      ];
+      environment.OPENRGB_PORT = toString openrgbPort;
+      serviceConfig = openrgbClientSandbox // {
         Type = "oneshot";
-        User = vars.username;
-        ExecStart = "${config.services.hardware.openrgb.package}/bin/openrgb -c 000000 -m Direct";
+        ExecStart = "${openrgbPython} ${./applications/openrgb/off.py}";
         # Never hold up the sleep for long
         TimeoutStartSec = 20;
       };
@@ -100,20 +118,11 @@ in
         BREATHE_EXCLUDE = "Aerox";
         OPENRGB_PORT = toString openrgbPort;
       };
-      serviceConfig = {
-        ExecStart = "${
-          pkgs.python3.withPackages (ps: [ ps.openrgb-python ])
-        }/bin/python -I ${./applications/openrgb/breathe.py}";
+      serviceConfig = openrgbClientSandbox // {
+        ExecStart = "${openrgbPython} ${./applications/openrgb/breathe.py}";
         # Until the server is listening, and whenever it goes away
         Restart = "always";
         RestartSec = 3;
-        DynamicUser = true;
-        PrivateDevices = true;
-        ProtectHome = true;
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-        ];
       };
     };
   };
