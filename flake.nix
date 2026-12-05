@@ -8,13 +8,6 @@
     # Stable: used for selectively pinning packages that need stability
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
 
-    # Temporary: last week's nixos-unstable, for macbook's linux-builder VM
-    # only. Hydra has no cached darwin.linux-builder-vz (initrd for kernel
-    # 6.18.65) at the locked nixpkgs, and a darwin machine can't build that
-    # aarch64-linux initrd itself. Remove alongside the `linux-builder-vz`
-    # entry in hosts/personal/macbook/overlays/overlay-entries.nix.
-    nixpkgs-linux-builder.url = "github:NixOS/nixpkgs/0bb8272318b4ca41bf0edc6224df3e3e3046b70d";
-
     # nix-darwin / mac related
     nix-darwin.url = "github:nix-darwin/nix-darwin";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
