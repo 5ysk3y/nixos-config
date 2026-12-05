@@ -26,6 +26,10 @@ if $cached; then
   mirror=$(mktemp -d "${TMPDIR:-/tmp}/actionlint.XXXXXX")
   trap 'rm -rf "$mirror"' EXIT
   git checkout-index -a --prefix="$mirror/"
+  # Git exports GIT_DIR and friends to hooks. Left set, git init
+  # reinitialises this repository instead of creating the mirror's, and in
+  # a worktree that writes core.bare = true to the shared config.
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
   git init -q "$mirror"
   cd "$mirror"
 fi

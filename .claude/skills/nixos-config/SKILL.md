@@ -68,6 +68,19 @@ change can reach it. Statix, the `../` check, the parse check, shellcheck and
 actionlint run in `.githooks/pre-commit`, and each one has a script under
 `.githooks/lib/`.
 
+When writing or changing a hook script:
+
+- Git exports `GIT_DIR`, `GIT_INDEX_FILE` and similar variables to hooks.
+  Unset them before running git on any other repository, such as a temp
+  mirror. Otherwise the command acts on this repository, and a `git init`
+  from a worktree writes `core.bare = true` to the config every checkout
+  shares, breaking all of them.
+- Test a hook by making a real commit from a worktree, with
+  `git -c core.hooksPath="$PWD/.githooks" commit`, not only by running
+  its script directly. `core.hooksPath` points at the main checkout's
+  `.githooks`, so a fix there doesn't run from a worktree until it's
+  merged and pulled.
+
 Never run `nixos-rebuild switch` or `darwin-rebuild switch`, and never
 deploy a server. Switching and deploying are mine to do.
 
