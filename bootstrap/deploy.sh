@@ -3,9 +3,11 @@
 # a plain file over SSH (not sops-nix — see hosts/servers/*/system.nix for
 # why). Usage: bootstrap/deploy.sh <host>|all
 #
-# Host-specific detail lives in bootstrap/servers/<host>.sh, which must
-# define TARGET (root@<ip>) and may define a push_secrets() function that runs
-# before the rebuild.
+# Host-specific detail lives in bootstrap/servers/<host>.sh, which may
+# define push_secrets() and preflight_check() functions that run before the
+# rebuild. The host is reached at the static address its config sets
+# (features.system.proxmoxLxcServer.address), as root. TARGET=root@<ip>
+# overrides that, such as for a first deploy to the staging address.
 #
 # `all` loops over every bootstrap/servers/*.sh and re-invokes this same
 # script per host, rather than duplicating the single-host logic — one
@@ -21,7 +23,8 @@ if [ "$HOST" = "all" ]; then
   for server_script in "$SCRIPT_DIR"/servers/*.sh; do
     name="$(basename "$server_script" .sh)"
     echo "=== deploying $name ==="
-    if ! "$0" "$name"; then
+    # TARGET names one host, so every host here uses its own address
+    if ! TARGET="" "$0" "$name"; then
       echo "!!! $name failed, continuing with the rest" >&2
       FAILED+=("$name")
     fi
@@ -86,7 +89,10 @@ REMOTE
 
 # shellcheck source=/dev/null
 source "$SERVER_SCRIPT"
-: "${TARGET:?bootstrap/servers/$HOST.sh must set TARGET (root@<ip>)}"
+if [ -z "${TARGET:-}" ]; then
+  address="$(nix eval --raw ".#nixosConfigurations.${HOST}.config.features.system.proxmoxLxcServer.address")"
+  TARGET="root@${address}"
+fi
 
 # SSH authenticates with the YubiKey through gpg-agent: root's
 # authorized_keys on the servers holds both YubiKeys' keys
