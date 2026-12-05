@@ -75,8 +75,25 @@
 
 (setq confirm-kill-emacs nil)
 
-(set-frame-parameter nil 'alpha-background 80)
-(add-to-list 'default-frame-alist '(alpha-background . 80))
+(defvar my/frame-alpha-background 80
+  "Background opacity of frames, as a percentage.")
+
+(set-frame-parameter nil 'alpha-background my/frame-alpha-background)
+(add-to-list 'default-frame-alist `(alpha-background . ,my/frame-alpha-background))
+
+;; Opacity covers the whole frame, so a frame turns solid while any of its
+;; windows shows a magit buffer, and goes back to translucent afterwards.
+(defun my/magit-solid-background (frame)
+  (let ((alpha (if (seq-some (lambda (window)
+                               (with-current-buffer (window-buffer window)
+                                 (derived-mode-p 'magit-mode)))
+                             (window-list frame 'no-minibuf))
+                   100
+                 my/frame-alpha-background)))
+    (unless (eql (frame-parameter frame 'alpha-background) alpha)
+      (set-frame-parameter frame 'alpha-background alpha))))
+
+(add-hook 'window-buffer-change-functions #'my/magit-solid-background)
 
 (after! lsp-mode
   (setq lsp-diagnostics-provider :flycheck))
@@ -125,18 +142,35 @@
       mac-command-modifier 'super
       mac-right-option-modifier 'none)
 
-;; improve colours for magit; makes them more like github darkmode
-(defun change-magit-diff-faces ()
-    (set-face-attribute 'magit-section-highlight nil :background "#1b2330")
-    (set-face-attribute 'magit-diff-hunk-heading nil :foreground "#9fb1c1" :background "#1f2a38")
-    (set-face-attribute 'magit-diff-hunk-heading-highlight nil :foreground "#dce6f0" :background "#263445")
-    (set-face-attribute 'magit-diff-context-highlight nil :background "#1b2330"))
-
-(add-hook 'magit-mode-hook #'change-magit-diff-faces)
-(add-hook 'doom-load-theme-hook #'change-magit-diff-faces)
+;; Diff colours after GitHub's colour-blind dark theme: blue for added lines,
+;; orange for removed ones, and the normal text colour on both. The tints are
+;; GitHub's blue (#388bfd) and orange (#db6d28) blended over the theme
+;; background at 15% (line), 30% (current hunk) and 45% (changed words).
+(after! magit
+  (setq magit-diff-refine-hunk 'all))   ; word-level highlights in every hunk
 
 (custom-set-faces!
-  `(line-number-current-line :foreground ,(doom-color 'green) :weight bold))
+  `(line-number-current-line :foreground ,(doom-color 'green) :weight bold)
+
+  '(magit-section-highlight           :background "#1b2330")
+  '(magit-diff-context-highlight      :background "#1b2330")
+  '(magit-diff-hunk-heading           :foreground "#9fb1c1" :background "#1f2a38")
+  '(magit-diff-hunk-heading-highlight :foreground "#dce6f0" :background "#263445")
+
+  `(magit-diff-added             :foreground ,(doom-color 'fg) :background "#2a3954")
+  `(magit-diff-added-highlight   :foreground ,(doom-color 'fg) :background "#2d4772" :extend t)
+  `(magit-diff-removed           :foreground ,(doom-color 'fg) :background "#433434")
+  `(magit-diff-removed-highlight :foreground ,(doom-color 'fg) :background "#5e3e32" :extend t)
+  '(diff-refine-added            :background "#335a99" :inverse-video nil)
+  '(diff-refine-removed          :background "#7a4930" :inverse-video nil)
+  '(magit-diffstat-added         :foreground "#58a6ff")
+  '(magit-diffstat-removed       :foreground "#f0883e")
+
+  ;; plain diff-mode buffers and the fringe markers in edited files
+  `(diff-added   :foreground ,(doom-color 'fg) :background "#2a3954")
+  `(diff-removed :foreground ,(doom-color 'fg) :background "#433434")
+  '(diff-hl-insert :foreground "#58a6ff" :background "#58a6ff")
+  '(diff-hl-delete :foreground "#f0883e" :background "#f0883e"))
  
 ;; increase character limit for max summary length
 (after! git-commit
