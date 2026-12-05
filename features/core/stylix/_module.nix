@@ -13,6 +13,12 @@
 
   stylix = {
     enable = true;
+    # Stylix and Home Manager both track master, whose release strings drift
+    # apart for a while after each NixOS branch-off until Stylix bumps its
+    # own. The check only compares those strings, so it warns about a
+    # mismatch that doesn't exist. Turn it back on if either input is ever
+    # pinned to a release branch.
+    enableReleaseChecks = false;
     base16Scheme = "${pkgs.base16-schemes}/share/themes/tokyo-city-dark.yaml";
     polarity = "dark";
 
