@@ -22,13 +22,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - uses: ./.github/actions/nix-setup
-        
+
       # Private flake inputs (nix-secrets): deploy key + github.com known_hosts
       - uses: ./.github/actions/private-flake-access
         with:
           ssh-private-key: ${{ secrets.CI_GITHUB_SSH_KEY }}
 
-      - name: Compute PR title 
+      - name: Compute PR title
         id: prtitle
         run: |
           echo "title=chore(flake): weekly update ($(date -u +'%d/%m/%y'))" >> "$GITHUB_OUTPUT"
@@ -39,7 +39,7 @@ jobs:
         with:
           token: ${{ secrets.GH_TOKEN_FOR_UPDATES }}
 
-          pr-title: ${{ steps.prtitle.outputs.title }}          
+          pr-title: ${{ steps.prtitle.outputs.title }}
           pr-body: |
             Automated weekly `flake.lock` update.
 
@@ -52,8 +52,10 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
 
-      # Enable auto-merge for the PR that was just created/updated
+      # Enable auto-merge for the PR that was just created/updated. A week
+      # with nothing to update opens no PR, and so has nothing to merge.
       - name: Enable auto-merge
+        if: steps.update.outputs.pull-request-number != ''
         uses: peter-evans/enable-pull-request-automerge@a660677d5469627102a1c1e11409dd063606628d
         with:
           token: ${{ secrets.GH_TOKEN_FOR_UPDATES }}
