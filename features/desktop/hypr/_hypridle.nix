@@ -114,13 +114,6 @@ let
 in
 {
   options.features.home.hyprland = {
-    resumeCommands = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-      example = [ "openrgb -c 0000FF -m Direct" ];
-      description = "Commands run after waking from sleep, before the displays are turned back on.";
-    };
-
     hdrOutputs = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -141,9 +134,7 @@ in
         settings = {
           general = {
             lock_cmd = "pidof hyprlock || hyprlock";
-            after_sleep_cmd = lib.concatStringsSep "; " (
-              config.features.home.hyprland.resumeCommands ++ [ "${resumeAfterSleep}" ]
-            );
+            after_sleep_cmd = "${resumeAfterSleep}";
             # Also lock when something else starts the sleep. hypridle holds
             # off the sleep until the screen is locked.
             before_sleep_cmd = "loginctl lock-session";

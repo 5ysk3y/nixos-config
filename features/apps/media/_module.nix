@@ -14,7 +14,8 @@ let
     hwdec-codecs = "all";
   };
 
-  # q closes the window and returns focus to the previous workspace
+  # q closes the window and returns focus to the previous workspace, in mpv
+  # and in jellyfin-mpv-shim's player
   hyprlandQuit = "run \"/bin/sh\" \"-c\" \"$(which hyprctl) --batch 'dispatch hl.dsp.window.close(); dispatch hl.dsp.focus({ workspace = [[m-1]] })'\"";
 
   # Surround tracks (5.1, 7.1) folded down to stereo with the dialogue up
@@ -103,7 +104,7 @@ in
 
         # mpv key bindings
         "jellyfin-mpv-shim/input.conf".text = ''
-          q run "/bin/sh" "-c" "hyprctl --batch 'dispatch hl.dsp.window.close(); dispatch hl.dsp.focus({ workspace = [[m-1]] })'"
+          q ${hyprlandQuit}
         '';
 
         "jellyfin-mpv-shim/mpv.conf".text =

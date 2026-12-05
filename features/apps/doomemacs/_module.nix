@@ -72,13 +72,13 @@ let
   waitForHomeManager = pkgs.writeShellScript "wait-for-home-manager-activation" ''
     systemctl=${pkgs.systemd}/bin/systemctl
     for _ in $(seq 1 60); do
-    state=$($systemctl show -p ActiveState --value ${hmUnit} 2>/dev/null || echo unknown)
-    [ "$state" = "active" ] && exit 0
-    if [ "$state" = "activating" ] && [ -s "${filesReady}" ] &&
-      [ "$(cat "${filesReady}")" = "$($systemctl show -p InvocationID --value ${hmUnit} 2>/dev/null)" ]; then
-      exit 0
-    fi
-    sleep 1
+      state=$($systemctl show -p ActiveState --value ${hmUnit} 2>/dev/null || echo unknown)
+      [ "$state" = "active" ] && exit 0
+      if [ "$state" = "activating" ] && [ -s "${filesReady}" ] &&
+        [ "$(cat "${filesReady}")" = "$($systemctl show -p InvocationID --value ${hmUnit} 2>/dev/null)" ]; then
+        exit 0
+      fi
+      sleep 1
     done
     echo "wait-for-home-manager-activation: ${hmUnit} not active after 60s (state=$state)" >&2
     exit 0
