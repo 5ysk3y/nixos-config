@@ -3,6 +3,8 @@ let
   # git newpr <branch>: start a branch for a new PR from the latest main. It
   # asks what the branch is for and keeps the answer as the branch's
   # description, which commit-msg gives Claude as the reason for the change.
+  # It then runs git tidy, so obsolete branches are removed automatically
+  # whenever a new one starts.
   newpr = pkgs.writeShellScript "git-newpr" ''
     set -eu
     branch=''${1:?usage: git newpr <branch>}
@@ -16,6 +18,7 @@ let
         git config "branch.$branch.description" "$description"
       fi
     fi
+    ${tidy}
   '';
 
   # git tidy [-n]: delete local branches that are done with. That's any
