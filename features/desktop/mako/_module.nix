@@ -7,6 +7,8 @@
 }:
 let
   cfg = config.features.home.mako;
+
+  playSound = "exec ${pkgs.pipewire}/bin/pw-play ${config.xdg.configHome}/mako/notification.wav";
 in
 {
   options.features.home.mako = {
@@ -37,13 +39,9 @@ in
         max-icon-size = 32;
         outer-margin = "2,7,0,0";
 
-        "urgency=normal" = {
-          on-notify = "exec ${pkgs.pipewire}/bin/pw-play ${config.xdg.configHome}/mako/notification.wav";
-        };
-
-        "urgency=critical" = {
-          on-notify = "exec ${pkgs.pipewire}/bin/pw-play ${config.xdg.configHome}/mako/notification.wav";
-        };
+        # Low-urgency notifications stay silent
+        "urgency=normal".on-notify = playSound;
+        "urgency=critical".on-notify = playSound;
 
         "mode=idle" = {
           default-timeout = 0;

@@ -41,10 +41,10 @@ in
         ))
       ];
 
-      extraConfig = ''
-        # Ignore settings made via :set (autoconfig.yml); config lives here
-        config.load_autoconfig(False)
+      # Ignore settings made via :set (autoconfig.yml); config lives here
+      loadAutoconfig = false;
 
+      extraConfig = ''
         c.statusbar.padding = {"bottom": 6, "left": 8, "right": 8, "top": 6}
         c.tabs.padding = {"bottom": 6, "left": 8, "right": 8, "top": 6}
 
