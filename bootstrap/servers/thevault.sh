@@ -39,11 +39,11 @@ push_secrets() {
   # push_secret (deploy.sh) creates /var/lib/vaultwarden-secrets itself:
   # on a genuinely fresh host this runs before the first switch has
   # applied the tmpfiles rule in features/servers/vaultwarden/_module.nix.
-  sops --decrypt "$SECRETS_PATH/secrets/vaultwarden/theVault.env" \
+  sops --decrypt "$SECRETS_PATH/secrets/thevault/vaultwarden.env" \
     | push_secret /var/lib/vaultwarden-secrets/env vaultwarden.service
   # Read by restic at each run, so nothing to restart
-  sops --decrypt "$SECRETS_PATH/secrets/vaultwarden/restic.password" \
+  sops --decrypt "$SECRETS_PATH/secrets/thevault/restic.password" \
     | push_secret /var/lib/vaultwarden-secrets/restic-password
-  sops --decrypt "$SECRETS_PATH/secrets/vaultwarden/restic-rest-credentials" \
+  sops --decrypt "$SECRETS_PATH/secrets/thevault/restic-rest-credentials" \
     | push_secret /var/lib/vaultwarden-secrets/restic-rest-credentials
 }
