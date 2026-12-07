@@ -100,11 +100,10 @@ let
 in
 {
   # A one-year token from claude setup-token, for the unattended claude -p
-  # call in commit-msg (features/core/home/_zsh.nix). It's exposed as a
-  # file path, not the token, so other sessions keep their own login.
+  # call in commit-msg (features/core/home/_zsh.nix), which reads it from
+  # this secret's path. Only that call gets it, so other sessions keep
+  # their own login.
   sops.secrets."services/claude-code/token" = { };
-  home.sessionVariables.CLAUDE_CODE_OAUTH_TOKEN_FILE =
-    config.sops.secrets."services/claude-code/token".path;
 
   # claude-code itself comes from the claude-code-nix overlay, applied by
   # this feature's nixos/darwin modules (see default.nix) via the system

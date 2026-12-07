@@ -22,6 +22,17 @@ let
       "sudo launchctl print system/org.nixos.attic-push-system >/dev/null 2>&1 && sudo launchctl kickstart system/org.nixos.attic-push-system"
     else
       "systemctl cat attic-push-system.service >/dev/null 2>&1 && sudo systemctl start --no-block attic-push-system.service";
+
+  # The claude-code feature's setup token for commit-msg, where this host
+  # has one. Its path is built into the function, not read from a session
+  # variable, because terminals on gibson keep the variables from login
+  # until the next one.
+  claudeTokenFile = lib.attrByPath [
+    "sops"
+    "secrets"
+    "services/claude-code/token"
+    "path"
+  ] "" config;
 in
 {
   programs.zsh = {
@@ -138,11 +149,11 @@ in
           "- Aim for 65 characters or fewer, and never more than 72 in total: GitHub adds the PR number when merging."
           ""
           "Body: one blank line after the subject, every line wrapped at 72 characters, and one blank line between sections. Put each section heading (Why:, What:, Notes:) on a line of its own, as plain text without the template's # markers, with the section's text starting on the next line. Leave out the template's comment lines."
-          "- Why: one to three sentences, 50 words at most. A typo, rename or one-line fix gets one sentence. Say what was wrong or missing and why it matters, then what the change does about it. Side fixes don't belong here: they're bullets in What."
+          "- Why: one to three sentences, about 40 words and never more than 50. A typo, rename or one-line fix gets one sentence. Say what was wrong or missing and why it matters, then what the change does about it. Side fixes don't belong here: they're bullets in What."
           "- Order the sentences problem, cause (only when it isn't obvious), fix, so each one follows from the one before. Name the fix directly, as in 'Setting content.tls.certificate_errors to block refuses these pages', rather than opening with 'This change'. Use 'This change' at most once, and only when nothing plainer fits."
           "- End on the fix. Don't add a closing clause that restates the problem as solved, such as ', which removes the warning' or ', so the run stays green'."
           "- These are the author's own commits, so 'I' and 'my' are fine where they read naturally."
-          "- Two Whys from this repo, to match in length and tone. Follow their shape, not their words."
+          "- Two Whys from this repo, to match in tone. Follow their shape, not their words, and aim shorter than the first."
           "  'By default, qutebrowser asks what to do when a page's TLS certificate is invalid and only blocks third-party content outright. That prompt makes it easy to click through a certificate error and load a page that may be intercepted. Setting content.tls.certificate_errors to block refuses these pages without asking.'"
           "  'The gitleaks job only ran when the changes filter flagged a CI-relevant change, so docs-only PRs skipped the scan. A skipped job still reports success as a required check, so a secret pasted into a README could merge without being scanned.'"
           "- Keep the Why on the goal. Include a detail only if the reader needs it to see why the fix works. Which files, units or commands changed belongs in What."
@@ -189,9 +200,10 @@ in
 
         # The claude-code feature's setup token, where this host has one.
         # Only this call gets it, so interactive sessions keep their login.
+        local token_file=${lib.escapeShellArg claudeTokenFile}
         local -a claude_env=()
-        if [[ -r ''${CLAUDE_CODE_OAUTH_TOKEN_FILE:-} ]]; then
-          claude_env=("CLAUDE_CODE_OAUTH_TOKEN=$(<$CLAUDE_CODE_OAUTH_TOKEN_FILE)")
+        if [[ -n $token_file && -r $token_file ]]; then
+          claude_env=("CLAUDE_CODE_OAUTH_TOKEN=$(<$token_file)")
         fi
 
         if ! msg=$(printf '%s' "$context" \
@@ -207,6 +219,22 @@ in
         if [[ -z $msg ]]; then
           echo "commit-msg: claude returned no message" >&2
           return 1
+        fi
+
+        # Claude can't count words as it writes, so a Why over the limit
+        # .githooks/commit-msg warns about goes back once to be cut down
+        local why_words shorter
+        why_words=$(awk '/^Why:/{f=1;next} /^(What|Notes):/{f=0} f' <<< "$msg" | wc -w)
+        if (( why_words > 50 )); then
+          echo "commit-msg: Why is $why_words words, asking Claude to cut it to 50" >&2
+          if shorter=$(printf '%s' "$msg" \
+            | env "''${claude_env[@]}" claude -p "The commit message below has a Why section of $why_words words. Rewrite only the Why to 50 words or fewer, keeping its meaning, its order of problem then fix, and its wrapping at 72 characters. Leave every other line exactly as it is. Output only the whole commit message, as plain text with no preamble or code fences.") \
+            && shorter=$(grep -viE '^co-authored-by:.*noreply@anthropic\.com' <<< "$shorter" | git stripspace) \
+            && [[ -n $shorter ]]; then
+            msg=$shorter
+          else
+            echo "commit-msg: couldn't shorten the Why, keeping it as written" >&2
+          fi
         fi
 
         tmpfile=$(mktemp /tmp/COMMIT_EDITMSG.XXXXXX)
