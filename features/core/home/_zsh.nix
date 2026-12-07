@@ -187,9 +187,19 @@ in
           context=$(printf "Author's intent, in their words:\n%s\n\n%s" "$intent" "$context")
         fi
 
+        # The claude-code feature's setup token, where this host has one.
+        # Only this call gets it, so interactive sessions keep their login.
+        local -a claude_env=()
+        if [[ -r ''${CLAUDE_CODE_OAUTH_TOKEN_FILE:-} ]]; then
+          claude_env=("CLAUDE_CODE_OAUTH_TOKEN=$(<$CLAUDE_CODE_OAUTH_TOKEN_FILE)")
+        fi
+
         if ! msg=$(printf '%s' "$context" \
-          | claude -p "$task"$'\n\n'"''${(F)rules}"$'\n\n'"$template"); then
+          | env "''${claude_env[@]}" claude -p "$task"$'\n\n'"''${(F)rules}"$'\n\n'"$template"); then
           echo "commit-msg: claude failed" >&2
+          if (( ''${#claude_env} )); then
+            echo "commit-msg: if the setup token has expired, run claude setup-token and replace services/claude-code/token in sops" >&2
+          fi
           return 1
         fi
         # One trailer, added below as its own paragraph, whatever Claude wrote
