@@ -2,9 +2,9 @@
 # status file for Zabbix to monitor. Import by name
 # (inputs.self.modules.nixos.restic-backup) and declare each backup under
 # features.system.resticBackups.<name>.
+{ inputs }:
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...

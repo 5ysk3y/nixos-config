@@ -11,8 +11,8 @@
 # GitHub Actions runners can reach the :8080 cache API for CI build/push,
 # same as the CI-facing allowed-hosts entries in features/servers/attic-server.
 # It plays no part in LAN admin/deploy access.
-{ inputs, ... }:
-{
+{ inputs }:
+_: {
   imports = with inputs.self.modules.nixos; [
     attic-server
     tailscale

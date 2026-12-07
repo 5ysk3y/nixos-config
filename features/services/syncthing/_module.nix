@@ -2,8 +2,6 @@
   lib,
   config,
   pkgs,
-  vars,
-  hostname,
   ...
 }:
 let
@@ -47,7 +45,7 @@ let
       missingPeers = builtins.filter (peer: !(topology.devices ? ${peer})) folderCfg.peers;
     in
     if missingPeers != [ ] then
-      throw "Syncthing folder '${folderName}' on host '${hostname}' references unknown peer(s): ${builtins.concatStringsSep ", " missingPeers}"
+      throw "Syncthing folder '${folderName}' on host '${config.infra.host.hostname}' references unknown peer(s): ${builtins.concatStringsSep ", " missingPeers}"
     else
       nameValuePair folderCfg.path {
         inherit (topoFolder) id label;
@@ -116,8 +114,8 @@ in
     {
       assertions = [
         {
-          assertion = topology.devices ? ${hostname};
-          message = "Syncthing: this host, '${hostname}', isn't a device in _topology.nix.";
+          assertion = topology.devices ? ${config.infra.host.hostname};
+          message = "Syncthing: this host, '${config.infra.host.hostname}', isn't a device in _topology.nix.";
         }
       ];
 
@@ -129,12 +127,12 @@ in
 
         syncthing-cert = {
           format = "binary";
-          sopsFile = "${vars.secretsPath}/secrets/syncthing/${hostname}.cert";
+          sopsFile = "${config.infra.host.secretsPath}/secrets/syncthing/${config.infra.host.hostname}.cert";
         };
 
         syncthing-key = {
           format = "binary";
-          sopsFile = "${vars.secretsPath}/secrets/syncthing/${hostname}.key";
+          sopsFile = "${config.infra.host.secretsPath}/secrets/syncthing/${config.infra.host.hostname}.key";
         };
       };
 
@@ -145,7 +143,7 @@ in
         key = config.sops.secrets."syncthing-key".path;
 
         guiCredentials = {
-          inherit (vars) username;
+          inherit (config.infra.host) username;
           passwordFile = config.sops.secrets."services/syncthing/pass".path;
         };
 

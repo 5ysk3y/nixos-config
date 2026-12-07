@@ -1,13 +1,8 @@
-{
-  config,
-  pkgs,
-  vars,
-  ...
-}:
+{ config, pkgs, ... }:
 {
   # Scenes and profiles, kept in Syncthing
   xdg.configFile."obs-studio" = {
-    source = config.lib.file.mkOutOfStoreSymlink "${vars.syncthingPath}/Files/nix/obs-studio";
+    source = config.lib.file.mkOutOfStoreSymlink "${config.infra.host.syncthingPath}/Files/nix/obs-studio";
   };
 
   programs.obs-studio = {

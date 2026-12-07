@@ -1,9 +1,8 @@
+{ inputs }:
 {
   config,
-  inputs,
   lib,
   pkgs,
-  vars,
   ...
 }:
 {
@@ -84,7 +83,7 @@
 
         folders.sync = {
           enable = true;
-          path = vars.syncthingPath;
+          path = config.infra.host.syncthingPath;
           type = "receiveonly";
           peers = [ "syncMaster" ];
         };

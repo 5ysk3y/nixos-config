@@ -1,13 +1,13 @@
 # My account. Groups that come with a feature (libvirtd, gamemode, sops)
 # are added by that feature; a host adds its own (hardware, password).
-{ pkgs, vars, ... }:
+{ config, pkgs, ... }:
 {
-  users.users.${vars.username} = {
+  users.users.${config.infra.host.username} = {
     isNormalUser = true;
     # What NixOS gives the first normal user. Fixed so features can use it
     # (the pentesting container's user shares it).
     uid = 1000;
-    description = vars.username;
+    description = config.infra.host.username;
     shell = pkgs.zsh;
     extraGroups = [
       "wheel"

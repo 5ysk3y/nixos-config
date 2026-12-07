@@ -1,4 +1,5 @@
-{ inputs, vars, ... }:
+{ inputs }:
+{ config, ... }:
 {
   # The home module installs pkgs.xivlauncher-rb and pkgs.game-cleanup,
   # which this repo's own overlay provides. Applied here, at system level,
@@ -8,7 +9,7 @@
 
   hardware.xone.enable = true;
 
-  users.users.${vars.username}.extraGroups = [ "gamemode" ];
+  users.users.${config.infra.host.username}.extraGroups = [ "gamemode" ];
 
   programs = {
     dconf.enable = true;

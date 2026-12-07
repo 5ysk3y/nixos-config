@@ -11,8 +11,8 @@
 # No secrets live in this file or anywhere under the Nix store on this
 # host. Vaultwarden's env file is delivered as a plain root:root 0600 file
 # outside the store by bootstrap/servers/thevault.sh (via bootstrap/deploy.sh).
-{ inputs, ... }:
-{
+{ inputs }:
+_: {
   imports = with inputs.self.modules.nixos; [
     vaultwarden
     zabbix-agent

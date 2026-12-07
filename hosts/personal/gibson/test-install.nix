@@ -20,7 +20,7 @@
   device,
   initrdModules,
 }:
-{ lib, vars, ... }:
+{ config, lib, ... }:
 {
   gibson.disk = {
     inherit device;
@@ -41,7 +41,7 @@
     loader.efi.canTouchEfiVariables = lib.mkForce false;
   };
 
-  fileSystems."/home/${vars.username}/games".options = [ "noauto" ];
+  fileSystems."/home/${config.infra.host.username}/games".options = [ "noauto" ];
 
   services.tailscale.enable = lib.mkForce false;
   services.restic.backups.gibson.timerConfig = lib.mkForce null;
@@ -50,5 +50,5 @@
     services.attic-push-system.enable = lib.mkForce false;
     timers.attic-push-system.enable = lib.mkForce false;
   };
-  home-manager.users.${vars.username}.features.home.syncthing.enable = lib.mkForce false;
+  home-manager.users.${config.infra.host.username}.features.home.syncthing.enable = lib.mkForce false;
 }

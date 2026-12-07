@@ -1,10 +1,10 @@
 # My account
-{ pkgs, vars, ... }:
+{ config, pkgs, ... }:
 {
-  users.users.${vars.username} = {
-    home = vars.homeDirectory;
+  users.users.${config.infra.host.username} = {
+    home = config.infra.host.homeDirectory;
     shell = pkgs.zsh;
   };
 
-  system.primaryUser = vars.username;
+  system.primaryUser = config.infra.host.username;
 }

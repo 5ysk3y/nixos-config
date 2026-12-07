@@ -1,8 +1,4 @@
-{
-  vars,
-  pkgs,
-  ...
-}:
+{ config, pkgs, ... }:
 
 {
   programs = {
@@ -31,7 +27,7 @@
     };
   };
 
-  users.users.${vars.username} = {
+  users.users.${config.infra.host.username} = {
     extraGroups = [ "libvirtd" ];
     subUidRanges = [
       {

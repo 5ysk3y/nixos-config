@@ -1,8 +1,4 @@
-{
-  config,
-  vars,
-  ...
-}:
+{ config, ... }:
 {
   programs.hyprland.enable = true;
 
@@ -59,7 +55,7 @@
     };
     sudo.extraRules = [
       {
-        users = [ vars.username ];
+        users = [ config.infra.host.username ];
         commands = [
           {
             command = "/run/current-system/sw/bin/chvt";

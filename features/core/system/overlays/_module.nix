@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs }:
 let
   entries = import ./_overlay-entries.nix { inherit inputs; };
 in

@@ -1,9 +1,5 @@
-{
-  config,
-  inputs,
-  pkgs,
-  ...
-}:
+{ inputs }:
+{ config, pkgs, ... }:
 let
   atticConfig = import ./_config.nix {
     inherit pkgs;

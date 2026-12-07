@@ -2,14 +2,14 @@
 # capture devices owned by root, so Wireshark can't open them. Wireshark's
 # own installer adds a ChmodBPF daemon for this, which the Nix package
 # doesn't have. This is the same daemon, declared here.
-{ vars, ... }:
+{ config, ... }:
 {
   users = {
     knownGroups = [ "access_bpf" ];
     groups.access_bpf = {
       # The ID Wireshark's installer gave the group on this Mac
       gid = 102;
-      members = [ vars.username ];
+      members = [ config.infra.host.username ];
     };
   };
 

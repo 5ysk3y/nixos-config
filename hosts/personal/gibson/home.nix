@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  vars,
   pkgs,
   ...
 }:
@@ -105,7 +104,7 @@
 
         folders.sync = {
           enable = true;
-          path = vars.syncthingPath;
+          path = config.infra.host.syncthingPath;
           type = "sendreceive";
           peers = [ "syncMaster" ];
 

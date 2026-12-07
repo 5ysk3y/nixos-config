@@ -6,16 +6,16 @@
 #  1. Official: <https://www.gnu.org/software/emacs/tour/index.html>
 #  2. Doom Emacs: <https://github.com/doomemacs/doomemacs/blob/master/docs/index.org>
 #
+{ inputs }:
 {
   config,
   lib,
   pkgs,
-  vars,
-  inputs,
   ...
 }:
 let
-  rsyncChown = if pkgs.stdenv.hostPlatform.isDarwin then "" else "--chown=${vars.username}:users";
+  rsyncChown =
+    if pkgs.stdenv.hostPlatform.isDarwin then "" else "--chown=${config.infra.host.username}:users";
 
   myEmacsPackagesFor =
     emacs:
@@ -33,7 +33,7 @@ let
 
   emacsDir = "${config.xdg.configHome}/emacs";
   syncStamp = "${config.xdg.stateHome}/doom/sync-stamp";
-  hmUnit = "home-manager-${vars.username}.service";
+  hmUnit = "home-manager-${config.infra.host.username}.service";
   # The InvocationID of the Home Manager run that last put Doom's files in
   # place (see installDoomEmacs)
   filesReady = "${config.xdg.stateHome}/doom/files-ready";
@@ -277,7 +277,7 @@ lib.mkMerge [
         ];
         EnvironmentVariables = {
           PATH = lib.concatStringsSep ":" [
-            "/etc/profiles/per-user/${vars.username}/bin"
+            "/etc/profiles/per-user/${config.infra.host.username}/bin"
             "/run/current-system/sw/bin"
             "/nix/var/nix/profiles/default/bin"
             "/usr/bin"

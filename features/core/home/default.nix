@@ -1,9 +1,10 @@
-_: {
+{ inputs, lib, ... }:
+{
   flake.modules.homeManager = {
     base = ./_base.nix;
     git = ./_git.nix;
     gpg = ./_gpg.nix;
-    nix-settings = ./_nix-settings.nix;
+    nix-settings = lib.modules.importApply ./_nix-settings.nix { inherit inputs; };
     ssh = ./_ssh.nix;
     zoxide = ./_zoxide.nix;
     zsh = ./_zsh.nix;

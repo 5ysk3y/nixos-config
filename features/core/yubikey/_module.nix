@@ -1,22 +1,17 @@
-{
-  config,
-  vars,
-  hostname,
-  ...
-}:
+{ config, ... }:
 {
   security.pam.u2f = {
     enable = true;
     control = "sufficient";
     settings = {
       cue = true;
-      origin = "pam://${hostname}";
-      appid = "pam://${hostname}";
+      origin = "pam://${config.infra.host.hostname}";
+      appid = "pam://${config.infra.host.hostname}";
       authfile = config.sops.secrets."system/pam/yubikeyPub".path;
     };
   };
 
-  sops.secrets."system/pam/yubikeyPub".owner = vars.username;
+  sops.secrets."system/pam/yubikeyPub".owner = config.infra.host.username;
 
   services.pcscd.enable = true;
   # Started at boot as well as on demand from its socket

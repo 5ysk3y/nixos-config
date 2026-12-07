@@ -9,16 +9,15 @@
 # the walk of the home directory from descending into it, while the save
 # folders listed explicitly below are still backed up (restic checks each file
 # against the device of the path it was reached from).
+{ inputs }:
 {
   config,
-  inputs,
   lib,
   pkgs,
-  vars,
   ...
 }:
 let
-  home = "/home/${vars.username}";
+  home = "/home/${config.infra.host.username}";
   backupHost = "backupServer.home.arpa";
   # rest-server's TLS port. Its certificate is signed by the home CA, which
   # every host trusts (features/core/system/security).
@@ -30,14 +29,14 @@ in
   sops.secrets = {
     restic-password = {
       format = "binary";
-      sopsFile = "${vars.secretsPath}/secrets/gibson/restic.password";
+      sopsFile = "${config.infra.host.secretsPath}/secrets/gibson/restic.password";
     };
 
     # RESTIC_REST_USERNAME=gibson and RESTIC_REST_PASSWORD=<its htpasswd
     # password>, one per line
     restic-rest-credentials = {
       format = "binary";
-      sopsFile = "${vars.secretsPath}/secrets/gibson/restic-rest-credentials";
+      sopsFile = "${config.infra.host.secretsPath}/secrets/gibson/restic-rest-credentials";
     };
   };
 
@@ -66,7 +65,7 @@ in
     # (Persistent, from the feature's default timerConfig), and sleep is
     # blocked while a run is in progress.
     inhibitsSleep = true;
-    notifyUser = vars.username;
+    notifyUser = config.infra.host.username;
 
     paths = [
       home

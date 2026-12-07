@@ -10,8 +10,6 @@ let
   mkDarwinHost =
     host:
     inputs.nix-darwin.lib.darwinSystem {
-      specialArgs = infraLib.hostSpecialArgs host;
-
       modules =
         host.systemProfiles
         ++ host.modules

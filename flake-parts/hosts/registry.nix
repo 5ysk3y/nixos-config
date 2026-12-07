@@ -77,15 +77,16 @@ let
       nixpkgs.overlays = [ entries.permanent ] ++ gateTracked entries.tracked;
     };
 
-  # Per-host values handed to every module as the `vars` special arg.
+  # Per-host values that system and Home Manager modules read from
+  # config.infra.host (see hostOptions below)
   mkVars =
-    system:
+    { system, hostname }:
     let
       isDarwin = builtins.match ".*-darwin" system != null;
       homeDirectory = "${if isDarwin then "/Users" else "/home"}/${username}";
     in
     {
-      inherit username homeDirectory;
+      inherit username homeDirectory hostname;
       secretsPath = toString inputs.nix-secrets;
       syncthingPath = "${homeDirectory}/Sync";
       # Where this repo is cloned. bootstrap/README.md clones to the same
@@ -97,6 +98,40 @@ let
         else
           "/var/lib/age/keys.txt";
     };
+
+  # Declares config.infra.host in system and Home Manager configurations
+  # alike. Modules read the host's values from it rather than from special
+  # args, so they depend only on options. Internal, so the values stay out
+  # of generated option docs.
+  hostOptions =
+    { lib, ... }:
+    let
+      str =
+        description:
+        lib.mkOption {
+          type = lib.types.str;
+          internal = true;
+          inherit description;
+        };
+    in
+    {
+      options.infra.host = {
+        hostname = str "The host's name, as registered in infra.hosts.";
+        username = str "The one user account on the host.";
+        homeDirectory = str "That user's home directory.";
+        secretsPath = str "The nix-secrets input's store path, for sops files.";
+        syncthingPath = str "The Syncthing folder in the user's home.";
+        configDir = str "Where this repo is cloned.";
+        age.keyFile = str "The age key sops-nix decrypts with.";
+      };
+    };
+
+  # Sets config.infra.host, and the pkgs-stable module argument, for one host
+  hostValues = host: pkgs-stable: {
+    imports = [ hostOptions ];
+    infra.host = host.vars;
+    _module.args = { inherit pkgs-stable; };
+  };
 in
 {
   # Hosts register themselves: each hosts/<class>/<host>/default.nix sets
@@ -136,12 +171,14 @@ in
                 type = lib.types.str;
               };
 
+              # A path, or for a module that takes the flake's inputs,
+              # lib.modules.importApply ./system.nix { inherit inputs; }
               systemModule = lib.mkOption {
-                type = lib.types.path;
+                type = lib.types.either lib.types.path lib.types.raw;
               };
 
               homeModule = lib.mkOption {
-                type = lib.types.nullOr lib.types.path;
+                type = lib.types.nullOr (lib.types.either lib.types.path lib.types.raw);
                 default = null;
                 description = "Not required for kind = \"nixos-minimal\" — those hosts get no Home Manager module at all.";
               };
@@ -176,10 +213,11 @@ in
                 default = [ ];
               };
 
+              # What the host's modules read as config.infra.host
               vars = lib.mkOption {
                 type = lib.types.lazyAttrsOf lib.types.anything;
                 readOnly = true;
-                default = mkVars config.system;
+                default = mkVars { inherit (config) system hostname; };
               };
             };
           }
@@ -202,22 +240,15 @@ in
           };
         });
 
-        # The arguments every host's modules get, whichever platform builds
-        # them
-        hostArgs = host: {
-          inherit inputs;
-          inherit (host) hostname vars;
-          inherit (pkgsFor.${host.system}) pkgs-stable;
-        };
+        hostValuesFor = host: hostValues host pkgsFor.${host.system}.pkgs-stable;
       in
       {
         inherit overlaysModule;
 
-        # The specialArgs a host's system modules get
-        hostSpecialArgs = host: hostArgs host // { inherit (host) system; };
-
-        # nixpkgs and the hostname, set the same way on every platform
+        # nixpkgs, the hostname and config.infra.host, set the same way on
+        # every platform
         hostModule = host: {
+          imports = [ (hostValuesFor host) ];
           nixpkgs.config = nixpkgsConfig;
           nixpkgs.hostPlatform = host.system;
           networking.hostName = host.hostname;
@@ -239,13 +270,12 @@ in
             platformModule
             {
               home-manager = {
-                extraSpecialArgs = hostArgs host;
-
                 useGlobalPkgs = true;
                 useUserPackages = true;
                 backupFileExtension = "before-nix";
 
                 sharedModules = [
+                  (hostValuesFor host)
                   inputs.sops-nix.homeManagerModules.sops
                   # Home Manager warns when its release differs from the one
                   # nixpkgs reports. Home Manager's master branch and
@@ -255,9 +285,7 @@ in
                 ];
 
                 users.${host.vars.username} = {
-                  imports = host.homeProfiles ++ [
-                    host.homeModule
-                  ];
+                  imports = host.homeProfiles ++ [ host.homeModule ];
                 };
               };
             }

@@ -8,12 +8,8 @@
 # bringing it up over full-screen apps. The Dock pins are managed in
 # _darwin.nix instead. So this makes the trampolines with mac-app-util's
 # mktrampoline, and turns its own step off.
-{
-  inputs,
-  lib,
-  pkgs,
-  ...
-}:
+{ inputs }:
+{ lib, pkgs, ... }:
 let
   mac-app-util = inputs.mac-app-util.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in

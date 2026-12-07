@@ -1,8 +1,5 @@
-{
-  inputs,
-  pkgs,
-  ...
-}:
+{ inputs }:
+{ pkgs, ... }:
 {
   imports = with inputs.self.modules.darwin; [
     linux-builder
