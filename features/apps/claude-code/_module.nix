@@ -142,39 +142,38 @@ in
           description (`git config branch.<name>.description`), in their
           words where they fit. The diff only says what changed. State it
           as the reason, never as "the user wanted".
-        - Why is a short story in one to four sentences, as long as the
-          change's stakes call for. A cosmetic or small change needs only
-          one or two. Give the problem, then what made it hard if anything,
-          then how this change does it. Never state a fact without saying
-          why it matters.
-        - Make each sentence after the first open by pointing back at the
-          one before ("Achieving this", "That happens because", "This
-          change"). Never start a sentence on a subject the reader hasn't
-          been led to. A sentence may carry its own reason or result,
-          joined with "as", "because", "which" or "therefore". If a
-          sentence could be moved without the others noticing, rewrite it.
+        - Why is one to three sentences, 50 words at most. A typo, rename
+          or one-line fix gets one sentence. Give the problem, then its
+          cause if it isn't obvious, then the fix.
+        - Name the fix directly ("Setting X to block refuses these pages")
+          rather than opening with "This change". Use "This change" at most
+          once, and only when nothing plainer fits.
+        - End on the fix. Don't add a closing clause that restates the
+          problem as solved ("..., which removes the warning").
         - These are the user's own commits, so "I" and "my" are fine where
           they read naturally.
-        - The shape of a good Why, from another change: "The laptop
-          suspends whenever its lid closes, even when it's plugged into a
-          monitor at the desk. Stopping that from Hyprland isn't reliable,
-          as logind acts on the lid switch before Hyprland sees it. This
-          change tells logind to ignore the lid while on external power,
-          therefore keeping the laptop awake at the desk." Follow its
-          shape, not its words.
-        - Keep the Why on the change's goal and its main technology, and
-          open with what the change is for. Bring in a detail only if the
-          reader needs it to see why the change works the way it does.
-          Where old commands ran, which units changed and similar
-          mechanics belong in What.
-        - Write the Why the way you'd explain the change out loud to a
-          colleague, not as a summary of facts gathered from the diff.
+        - The shape of a good Why, from this repo: "By default, qutebrowser
+          asks what to do when a page's TLS certificate is invalid. That
+          prompt makes it easy to click through a certificate error and
+          load a page that may be intercepted. Setting
+          content.tls.certificate_errors to block refuses these pages
+          without asking." Follow its shape, not its words.
+        - Keep the Why on the goal. Include a detail only if the reader
+          needs it to see why the fix works. Which files, units or
+          commands changed belongs in What.
+        - Write the Why the way you'd say it to a colleague, not as a
+          summary of facts gathered from the diff.
         - The subject's summary is a plain English phrase saying what the
           change does for the user, not how it works.
         - Side fixes go in What as bullets, not in Why.
         - Plain words. Don't join clauses with colons or semicolons.
-        - What bullets are short, ideally one line: the option, file or
-          package, then the change in plain words.
+        - What has at most six bullets, ideally one line each: the option,
+          file or package, then the change in plain words. Put one file's
+          changes in one bullet, and leave out a bullet that only restates
+          the Why.
+        - Never use: therefore, essentially, actually, simply, just,
+          directly, successfully, accordingly, fully, ensure, robust,
+          seamless, leverage, streamline, "in order to", "which means".
         - Call each thing by its plain, usual name, or by the actual
           option, unit or file name. Don't make up labels or borrow
           informal ones from code comments.

@@ -31,3 +31,14 @@ if [[ -n $second ]]; then
   echo "✗ Leave a blank line between the title and the body."
   exit 1
 fi
+
+# Warnings only: wording the commit style avoids, and a long Why
+banned='therefore|essentially|actually|successfully|accordingly|in order to|which means'
+hits=$(grep -oiwE "$banned" <<<"$message" | tr '[:upper:]' '[:lower:]' | sort -u | paste -sd, -)
+if [[ -n $hits ]]; then
+  echo "⚠ Commit message uses: $hits"
+fi
+why_words=$(( $(awk '/^Why:/{f=1;next} /^(What|Notes):/{f=0} f' <<<"$message" | wc -w) ))
+if (( why_words > 50 )); then
+  echo "⚠ Why is $why_words words; aim for 50 at most."
+fi

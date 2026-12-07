@@ -8,14 +8,14 @@
 # Each section's heading goes on a line of its own, its text below it.
 
 # Why:
-#   One to four sentences, as many as the change's stakes call for:
-#   why it was made, then how it does it. One connected story, not a
-#   list of the changes.
+#   One to three sentences, 50 words at most: what was wrong or
+#   missing, then what the change does about it. One sentence is
+#   enough for a small fix.
 
 # What:
-#   One short bullet per change: the option, file or package, then
-#   the change in plain words.
-#   Leave it out for a single change the subject already describes.
+#   Six one-line bullets at most: the option, file or package, then
+#   the change in plain words. Skip anything Why already says, and
+#   leave the section out if nothing is left.
 # -
 
 # Notes:
