@@ -45,7 +45,11 @@ in
     # conflicts with sleep.target) so it can't light them again. The script
     # waits until the server has written black to the hardware, which the
     # openrgb command doesn't, so the sleep can't freeze a stick still lit.
-    # rgb-restore-after-sleep sets the desk lighting again on wake.
+    # rgb-restore-after-sleep sets the desk lighting again on wake. The
+    # motherboard is left breathing on its own instead, so the fans' own
+    # rainbow doesn't show on wake while the server is finding it (off.py
+    # says why). Its "Breathing" in the desk colour is also saved on the
+    # board as its power-on effect, a one-off done by hand outside Nix.
     rgb-off-before-sleep = {
       description = "Turn the RGB lighting off before sleep";
       wantedBy = [ "sleep.target" ];
@@ -54,7 +58,12 @@ in
         "openrgb.service"
         "openrgb-breathe.service"
       ];
-      environment.OPENRGB_PORT = toString openrgbPort;
+      environment = {
+        OFF_KEEP_DEVICE = "ASUS ROG STRIX";
+        OFF_KEEP_MODE = "Breathing";
+        OFF_KEEP_COLOUR = rgbColour;
+        OPENRGB_PORT = toString openrgbPort;
+      };
       serviceConfig = openrgbClientSandbox // {
         Type = "oneshot";
         ExecStart = "${openrgbPython} ${./applications/openrgb/off.py}";
