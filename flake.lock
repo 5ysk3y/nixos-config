@@ -397,11 +397,11 @@
     "nix-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1795039824,
-        "narHash": "sha256-9WbChtStSEnODlz6Z0ZvvGialxAWfIKSCmmjHkz5/t4=",
+        "lastModified": 1796675652,
+        "narHash": "sha256-UQAa+GW0eHzLGpslJW1758vYyd2GDTjewpY2UyZ+ZLY=",
         "ref": "main",
-        "rev": "f209d346fd7c1ee55f56857a2b6dd6cf879bba37",
-        "revCount": 31,
+        "rev": "e0cc114b16c9a9a424c6249aa8625fbe9a562d7a",
+        "revCount": 32,
         "type": "git",
         "url": "ssh://git@github.com/5ysk3y/nix-secrets.git"
       },

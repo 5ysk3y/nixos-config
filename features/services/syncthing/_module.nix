@@ -127,12 +127,12 @@ in
 
         syncthing-cert = {
           format = "binary";
-          sopsFile = "${config.infra.host.secretsPath}/secrets/syncthing/${config.infra.host.hostname}.cert";
+          sopsFile = "${config.infra.host.secretsPath}/secrets/${config.infra.host.hostname}/syncthing.cert";
         };
 
         syncthing-key = {
           format = "binary";
-          sopsFile = "${config.infra.host.secretsPath}/secrets/syncthing/${config.infra.host.hostname}.key";
+          sopsFile = "${config.infra.host.secretsPath}/secrets/${config.infra.host.hostname}/syncthing.key";
         };
       };
 
