@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  vars,
   ...
 }:
 {
@@ -142,7 +141,7 @@
           hl.env("HYPRCURSOR_THEME", "${config.home.pointerCursor.name}")
           hl.env("HYPRCURSOR_SIZE", "${toString config.home.pointerCursor.size}")
         ''}
-        require("hyprland-host")(WS, { configDir = "${vars.configDir}" })
+        require("hyprland-host")(WS, { configDir = "${config.infra.host.configDir}" })
       '';
     };
   };

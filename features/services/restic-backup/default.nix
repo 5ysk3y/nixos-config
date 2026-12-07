@@ -1,3 +1,4 @@
-_: {
-  flake.modules.nixos.restic-backup = ./_module.nix;
+{ inputs, lib, ... }:
+{
+  flake.modules.nixos.restic-backup = lib.modules.importApply ./_module.nix { inherit inputs; };
 }

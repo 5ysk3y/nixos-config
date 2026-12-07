@@ -1,11 +1,8 @@
-{
-  vars,
-  ...
-}:
+{ config, ... }:
 {
   sops = {
-    age.keyFile = vars.age.keyFile;
-    defaultSopsFile = "${vars.secretsPath}/secrets/secrets.yaml";
+    age.keyFile = config.infra.host.age.keyFile;
+    defaultSopsFile = "${config.infra.host.secretsPath}/secrets/secrets.yaml";
     defaultSopsFormat = "yaml";
   };
 }

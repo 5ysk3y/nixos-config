@@ -1,20 +1,20 @@
 # gibson's NixOS settings that no other host shares. Its profiles are in
 # default.nix, and the larger pieces of its setup have a file each here.
+{ inputs }:
 {
   config,
+  lib,
   pkgs,
-  vars,
-  inputs,
   ...
 }:
 {
   imports = [
     ./hardware-configuration.nix
-    ./backup.nix
+    (lib.modules.importApply ./backup.nix { inherit inputs; })
     ./bootstrap.nix
     ./disko.nix
     ./early-kms.nix
-    ./rgb.nix
+    (lib.modules.importApply ./rgb.nix { inherit inputs; })
     ./speakers.nix
     inputs.disko.nixosModules.disko
     inputs.self.modules.nixos.nvidia
@@ -32,7 +32,7 @@
 
   users = {
     # The account itself is features/core/user
-    users."${vars.username}" = {
+    users."${config.infra.host.username}" = {
       linger = true;
       extraGroups = [
         "networkmanager"

@@ -1,4 +1,9 @@
-{ config, ... }:
+{
+  config,
+  inputs,
+  lib,
+  ...
+}:
 let
   testInstall =
     args:
@@ -11,7 +16,7 @@ in
     kind = "nixos";
     system = "x86_64-linux";
 
-    systemModule = ./system.nix;
+    systemModule = lib.modules.importApply ./system.nix { inherit inputs; };
     homeModule = ./home.nix;
     overlayEntries = ./overlays/overlay-entries.nix;
 

@@ -1,5 +1,6 @@
-_: {
-  flake.modules.homeManager.waybar = ./_module.nix;
+{ inputs, lib, ... }:
+{
+  flake.modules.homeManager.waybar = lib.modules.importApply ./_module.nix { inherit inputs; };
 
   # nix run .#waybar-preview [-- --output DP-1 --top --inspect]
   #

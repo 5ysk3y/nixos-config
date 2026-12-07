@@ -280,7 +280,7 @@ nix-secrets is a private flake input fetched over SSH (`git+ssh://git@github.com
    ```sh
    curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --daemon
    ```
-2. Turn on flakes for this terminal, clone the repo to where the config expects it (`vars.configDir`), and start a shell with the tools the next steps use:
+2. Turn on flakes for this terminal, clone the repo to where the config expects it (`config.infra.host.configDir`), and start a shell with the tools the next steps use:
    ```sh
    export NIX_CONFIG='extra-experimental-features = nix-command flakes'
    nix run nixpkgs#git -- clone https://github.com/5ysk3y/nixos-config.git ~/nixos-config
@@ -312,7 +312,7 @@ nix-secrets is a private flake input fetched over SSH (`git+ssh://git@github.com
    git -C ~/nixos-config remote set-url origin git@github.com:5ysk3y/nixos-config.git
    ```
 
-4. Clone nix-secrets and decrypt the sops key to where the config looks for it (`vars.age.keyFile`):
+4. Clone nix-secrets and decrypt the sops key to where the config looks for it (`config.infra.host.age.keyFile`):
    ```sh
    git clone --depth 1 git@github.com:5ysk3y/nix-secrets.git "$TMP/nix-secrets"
    KEYS="$HOME/Library/Application Support/sops/age"

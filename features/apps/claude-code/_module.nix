@@ -14,7 +14,6 @@
   config,
   lib,
   pkgs,
-  vars,
   osConfig,
   ...
 }:
@@ -34,13 +33,13 @@ let
     # sops: the age key that decrypts all of nix-secrets, the sops CLI's own
     # key location, and Home Manager's decrypted secrets (symlinks into the
     # runtime directory below)
-    (dirOf vars.age.keyFile)
+    (dirOf config.infra.host.age.keyFile)
     "${configHome}/sops"
     "${configHome}/sops-nix"
 
     # pass's store and the main store's private key (synced by Syncthing)
     "${dataHome}/pass"
-    "${vars.syncthingPath}/Files/nix/gnupg"
+    "${config.infra.host.syncthingPath}/Files/nix/gnupg"
 
     # rbw (Bitwarden CLI): its config, vault cache and agent
     "${configHome}/rbw"
@@ -52,7 +51,7 @@ let
     "/run/secrets"
     "/run/secrets.d"
     "/run/secrets-for-users"
-    "/run/user/${toString osConfig.users.users.${vars.username}.uid}/secrets.d"
+    "/run/user/${toString osConfig.users.users.${config.infra.host.username}.uid}/secrets.d"
 
     # Syncthing's device key and API key (copied there from sops)
     "${stateHome}/syncthing"
@@ -225,13 +224,13 @@ in
         autoMode = {
           environment = [
             "$defaults"
-            "**Trusted repo**: ${vars.configDir}, whose origin (github.com:5ysk3y/nixos-config) is the only remote to push to"
+            "**Trusted repo**: ${config.infra.host.configDir}, whose origin (github.com:5ysk3y/nixos-config) is the only remote to push to"
             "**Repository visibility**: public, so any push is publishing. Never commit secrets or private details about this setup"
             "**Default / protected branches**: `main` is protected. Changes reach it through pull requests with signed commits"
           ];
           soft_deny = [
             "$defaults"
-            "Bash(rm:*) under ${vars.configDir} when targeting files outside a known-transient build/result path — irreversible local destruction risk"
+            "Bash(rm:*) under ${config.infra.host.configDir} when targeting files outside a known-transient build/result path — irreversible local destruction risk"
           ];
         };
       };

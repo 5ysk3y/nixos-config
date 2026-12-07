@@ -1,4 +1,4 @@
-{ pkgs, vars, ... }:
+{ config, pkgs, ... }:
 let
   # git newpr <branch>: start a branch for a new PR from the latest main. It
   # asks what the branch is for and keeps the answer as the branch's
@@ -92,10 +92,10 @@ in
     # gitdir: pattern matches everything below it (git appends "**").
     includes = [
       {
-        condition = "gitdir:${vars.configDir}/";
+        condition = "gitdir:${config.infra.host.configDir}/";
         contents = {
           core.hooksPath = ".githooks";
-          commit.template = "${vars.configDir}/.github/gitmessage";
+          commit.template = "${config.infra.host.configDir}/.github/gitmessage";
         };
       }
     ];

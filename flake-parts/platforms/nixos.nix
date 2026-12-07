@@ -16,8 +16,6 @@ let
       hasSecretsAndHome = host.kind == "nixos";
     in
     inputs.nixpkgs.lib.nixosSystem {
-      specialArgs = infraLib.hostSpecialArgs host;
-
       modules =
         host.systemProfiles
         ++ host.modules

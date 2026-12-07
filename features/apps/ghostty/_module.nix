@@ -1,8 +1,4 @@
-{
-  pkgs,
-  vars,
-  ...
-}:
+{ config, pkgs, ... }:
 {
   programs = {
     ghostty = {
@@ -14,7 +10,7 @@
         auto-update = "off";
         # Where a window opened from the Dock starts. New tabs and splits
         # still open in the folder of the one they came from.
-        working-directory = vars.configDir;
+        working-directory = config.infra.host.configDir;
       };
     };
   };

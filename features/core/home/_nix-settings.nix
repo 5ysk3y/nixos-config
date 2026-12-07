@@ -1,8 +1,5 @@
-{
-  pkgs,
-  inputs,
-  ...
-}:
+{ inputs }:
+{ pkgs, ... }:
 let
   inherit (pkgs.stdenv.hostPlatform) system;
 in

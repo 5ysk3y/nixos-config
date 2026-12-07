@@ -41,6 +41,14 @@ For what each host is and the problems each has had, read
   `_common.nix` for a base the system modules share.
 - A feature every machine of a kind needs goes in a profile. A feature one
   host needs is imported from that host's `system.nix` or `home.nix`.
+- Modules get no special arguments. The host's user, home directory, name
+  and paths come from `config.infra.host`, set for the system and Home
+  Manager alike in `flake-parts/hosts/registry.nix`, and `pkgs-stable` is a
+  module argument the registry sets. A file that needs an input or this
+  flake's own outputs starts with `{ inputs }:`, and whatever imports it
+  passes them with `lib.modules.importApply ./file.nix { inherit inputs; }`,
+  the pattern flake-parts documents for module files that need the
+  flake's arguments.
 - Set `nixpkgs.overlays` at system level, never in a Home Manager module,
   as `home-manager.useGlobalPkgs = true` ignores it there.
 - A temporary overlay lives in an `_overlay-entries.nix` as a `tracked`

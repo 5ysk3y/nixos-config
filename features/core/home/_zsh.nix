@@ -2,8 +2,6 @@
   config,
   lib,
   pkgs,
-  vars,
-  hostname,
   ...
 }:
 let
@@ -14,7 +12,7 @@ let
     if pkgs.stdenv.hostPlatform.isDarwin then
       "sudo darwin-rebuild"
     else
-      "systemd-inhibit --no-pager --no-legend --mode=block --who='${vars.username}' --why='NixOS Upgrades' sudo nixos-rebuild";
+      "systemd-inhibit --no-pager --no-legend --mode=block --who='${config.infra.host.username}' --why='NixOS Upgrades' sudo nixos-rebuild";
 
   # Starts attic-push-system (features/services/attic-client) without waiting for
   # it, where the host has it, so a new system reaches the cache straight
@@ -79,16 +77,16 @@ in
       # action (switch, boot, build, test, ...), defaulting to switch.
       # Extra args are passed through. The flake is the git checkout the
       # shell is in, when it has a flake.nix, so a worktree can be tested
-      # in place. Anywhere else it is ${vars.configDir}.
+      # in place. Anywhere else it is ${config.infra.host.configDir}.
       # After a switch or test, the new system is pushed to attic.
       rebuild() {
         local action="''${1:-switch}"
         (( $# )) && shift
         local dir
         dir=$(git rev-parse --show-toplevel 2>/dev/null)
-        [[ -n $dir && -f $dir/flake.nix ]] || dir='${vars.configDir}'
+        [[ -n $dir && -f $dir/flake.nix ]] || dir='${config.infra.host.configDir}'
         print -P "%F{blue}rebuild:%f $action from $dir"
-        ${rebuildCmd} "$action" --flake "$dir#${hostname}" --show-trace "$@" || return
+        ${rebuildCmd} "$action" --flake "$dir#${config.infra.host.hostname}" --show-trace "$@" || return
         if [[ $action == (switch|test) ]]; then
           ${pushToCache} || true
         fi

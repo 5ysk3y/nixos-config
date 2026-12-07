@@ -5,7 +5,6 @@
   config,
   lib,
   pkgs,
-  vars,
   ...
 }:
 let
@@ -19,7 +18,7 @@ let
   hmApp =
     program: name:
     "${
-      config.home-manager.users.${vars.username}.programs.${program}.package
+      config.home-manager.users.${config.infra.host.username}.programs.${program}.package
     }/Applications/${name}.app";
 
   # The Dock's settings, in the form the Dock stores them
@@ -58,7 +57,8 @@ let
 
   stamp = "/var/lib/macos-dock/applied";
   asUser =
-    cmd: ''launchctl asuser "$(id -u -- ${vars.username})" sudo --user=${vars.username} -- ${cmd}'';
+    cmd:
+    ''launchctl asuser "$(id -u -- ${config.infra.host.username})" sudo --user=${config.infra.host.username} -- ${cmd}'';
 in
 {
   # Applies the Dock settings, and restarts the Dock to load them, only when

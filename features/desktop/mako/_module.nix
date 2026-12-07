@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  vars,
   ...
 }:
 let
@@ -22,7 +21,7 @@ in
   config = {
     # The sound played on notify (below), kept in Syncthing
     xdg.configFile."mako/notification.wav".source =
-      config.lib.file.mkOutOfStoreSymlink "${vars.syncthingPath}/Files/nix/mako/notification.wav";
+      config.lib.file.mkOutOfStoreSymlink "${config.infra.host.syncthingPath}/Files/nix/mako/notification.wav";
 
     services.mako = {
       enable = true;

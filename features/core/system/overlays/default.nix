@@ -1,10 +1,15 @@
-{ infraLib, ... }:
+{
+  infraLib,
+  inputs,
+  lib,
+  ...
+}:
 let
   # The overlays themselves (infraLib.overlaysModule, shared with the host
   # registry), and ./_module.nix for the nixpkgs.config they need
   module.imports = [
     (infraLib.overlaysModule ./_overlay-entries.nix)
-    ./_module.nix
+    (lib.modules.importApply ./_module.nix { inherit inputs; })
   ];
 in
 {

@@ -6,15 +6,9 @@
 # which sets the variables below and prints them. The gibson-test-*
 # configurations extend this one, so their values (the test disk, and so on)
 # follow.
-{
-  config,
-  lib,
-  vars,
-  hostname,
-  ...
-}:
+{ config, lib, ... }:
 let
-  backupName = "${hostname}";
+  backupName = "${config.infra.host.hostname}";
   backup = config.services.restic.backups.${backupName};
 
   # rest:https://<host>:<port>/<repo>/
@@ -22,8 +16,8 @@ let
   backupHost = builtins.elemAt repoParts 0;
 
   partitions = config.disko.devices.disk.main.content.partitions;
-  ageKeys = "${vars.secretsPath}/bootstrap/age-keys.txt.age";
-  gamesDir = "/home/${vars.username}/games";
+  ageKeys = "${config.infra.host.secretsPath}/bootstrap/age-keys.txt.age";
+  gamesDir = "/home/${config.infra.host.username}/games";
 
   # Restored on the Mac and copied in by nixos-anywhere, because the install
   # or the first boot needs them: the user/group ID maps, so restored files

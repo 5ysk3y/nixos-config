@@ -4,9 +4,9 @@
 # then breathes the case in that colour while the mouse stays static.
 # Before a sleep the lighting goes dark, and after waking the server
 # restarts and sets it again.
+{ inputs }:
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...

@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  hostname,
   ...
 }:
 let
@@ -96,7 +95,7 @@ in
           text = builtins.toJSON (
             builtins.fromJSON (builtins.readFile ./files/jellyfin-mpv-shim/conf.json)
             // {
-              player_name = hostname;
+              player_name = config.infra.host.hostname;
             }
           );
           force = true;
