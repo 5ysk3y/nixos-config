@@ -15,10 +15,17 @@ _: {
       # already made the app active, so you end up with no window in front,
       # and none when the window is full screen in another Space. The second
       # patch raises the window, as a link from another qutebrowser does.
-      # Neither has an upstream report to track.
+      #
+      # After a switch, macOS starts the new build for a link while the old
+      # one still runs. That second qutebrowser gets the link as a FileOpen
+      # event only once its event loop runs, but it has already sent the
+      # running one an empty command, which opens a new window, and quit.
+      # The third patch waits briefly for that event and passes the link on.
+      # None of them has an upstream report to track.
       patches = (old.patches or [ ]) ++ [
         ./patches/qutebrowser-skip-entry-script.patch
         ./patches/qutebrowser-raise-on-open-url.patch
+        ./patches/qutebrowser-forward-launch-url.patch
       ];
 
       # nixpkgs builds the app bundle from the Linux .desktop file, and its

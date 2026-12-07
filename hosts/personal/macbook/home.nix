@@ -32,9 +32,8 @@
     # Makes qutebrowser the default browser. Its bundle only declares web
     # links through the macbook overlay, so macOS is told to re-read it first.
     # macOS keeps every qutebrowser build it has seen in the store, and sends
-    # links to whichever it likes, often an old one. Such a link starts a
-    # second qutebrowser, which hands the tab to the running one and leaves
-    # its window in the background. So only the current build stays known.
+    # links to whichever it likes, often an old one that lacks the overlay's
+    # patches. So only the current build stays known.
     # defaultbrowser runs only when it isn't the default already, because
     # macOS asks you to confirm each change.
     activation.defaultBrowser = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
