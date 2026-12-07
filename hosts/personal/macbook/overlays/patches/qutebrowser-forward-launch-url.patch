@@ -1,0 +1,53 @@
+--- a/qutebrowser/app.py
++++ b/qutebrowser/app.py
+@@ -26,6 +26,7 @@
+ import sys
+ import functools
+ import tempfile
++import time
+ import pathlib
+ import datetime
+ import argparse
+@@ -34,7 +35,8 @@
+ from qutebrowser.qt import machinery
+ from qutebrowser.qt.widgets import QApplication, QWidget
+ from qutebrowser.qt.gui import QDesktopServices, QPixmap, QIcon
+-from qutebrowser.qt.core import pyqtSlot, QUrl, QObject, QEvent, pyqtSignal, Qt
++from qutebrowser.qt.core import (pyqtSlot, QUrl, QObject, QEvent, QEventLoop,
++                                 pyqtSignal, Qt)
+ 
+ import qutebrowser
+ from qutebrowser.commands import runners
+@@ -92,6 +94,20 @@
+     quitter.init(args)
+     crashsignal.init(q_app=app, args=args, quitter=quitter.instance)
+ 
++    if (utils.is_mac and not args.command and
++            os.path.exists(ipc._get_socketname(args.basedir))):
++        # macOS gives a link to the app as a FileOpen event once the event
++        # loop runs, not as an argument. Collect it first, so a second
++        # instance passes it on to the running one instead of an empty
++        # command, which only opens a new window.
++        app.launch_urls = []
++        deadline = time.monotonic() + 1
++        while not app.launch_urls and time.monotonic() < deadline:
++            app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
++        app.processEvents()
++        args.command = app.launch_urls
++        app.launch_urls = None
++
+     try:
+         server = ipc.send_or_listen(args)
+     except ipc.Error:
+@@ -586,6 +602,11 @@
+             return True
+ 
+         url = e.url()
++        if getattr(self, 'launch_urls', None) is not None:
++            if url.isValid():
++                self.launch_urls.append(bytes(url.toEncoded()).decode('ascii'))
++            return True
++
+         if url.isValid():
+             open_url(url)
+         else:
