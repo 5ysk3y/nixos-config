@@ -24,7 +24,7 @@ _: {
       "ansiblePrime.home.arpa".User = "ansible";
 
       "proxmox.home.arpa" = {
-        HostName = "192.168.1.10";
+        HostName = "192.168.10.10";
         User = "root";
       };
 
