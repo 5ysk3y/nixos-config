@@ -10,7 +10,10 @@
 }:
 let
   cfg = config.features.system.proxmoxLxcServer;
-  gateway = "192.168.1.1";
+  # The router is .1 on every VLAN, so a host's gateway follows from its
+  # address: 192.168.20.110 gives 192.168.20.1.
+  subnetGateway =
+    address: lib.concatStringsSep "." (lib.take 3 (lib.splitString "." address) ++ [ "1" ]);
 in
 {
   imports = [
@@ -20,8 +23,22 @@ in
   options.features.system.proxmoxLxcServer = {
     address = lib.mkOption {
       type = lib.types.str;
-      example = "192.168.1.110";
-      description = "Static LAN IPv4 address (/24) for eth0.";
+      example = "192.168.20.110";
+      description = "Static IPv4 address (/24) for eth0, in the subnet of the VLAN the container is tagged into.";
+    };
+    gateway = lib.mkOption {
+      type = lib.types.str;
+      default = subnetGateway cfg.address;
+      defaultText = lib.literalMD "`.1` in the subnet of `address`";
+      description = "Default gateway for eth0: the router's address on the container's VLAN.";
+    };
+    nameservers = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "192.168.1.1" ];
+      description = ''
+        DNS servers. AdGuard on the router answers on 192.168.1.1 only, and
+        every VLAN reaches it there, so this doesn't follow the gateway.
+      '';
     };
     rootAuthorizedKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -49,10 +66,10 @@ in
         }
       ];
       defaultGateway = {
-        address = gateway;
+        address = cfg.gateway;
         interface = "eth0";
       };
-      nameservers = [ gateway ];
+      inherit (cfg) nameservers;
     };
 
     # SSH is not opened on the firewall generally (openFirewall = false
