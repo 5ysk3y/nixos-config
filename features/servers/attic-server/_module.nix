@@ -60,11 +60,11 @@
     8080
   ];
 
-  # Explicit LAN allowlist for the plain-HTTP :8080 API (the reverse
-  # proxies) — everything else on the LAN is denied.
+  # Explicit allowlist for the plain-HTTP :8080 API (the reverse
+  # proxies on the service VLAN) — everything else is denied.
   features.system.firewallAllowlist."8080" = [
-    "192.168.1.5"
-    "192.168.1.7"
+    "192.168.20.5"
+    "192.168.20.7"
   ];
 
   environment.systemPackages = [

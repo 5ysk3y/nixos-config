@@ -9,7 +9,7 @@
 
     syncMaster = {
       id = "NFYVMXE-T3IVMTV-UMLRBZ3-RQ246DT-QV3CCRG-45W5D23-EYFQFNY-Z6AH7QH";
-      addresses = [ "tcp://192.168.1.165:22000" ];
+      addresses = [ "tcp://192.168.20.165:22000" ];
       autoAcceptFolders = true;
       introducer = false;
     };
