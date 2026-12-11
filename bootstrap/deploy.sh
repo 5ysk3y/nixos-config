@@ -8,6 +8,9 @@
 # rebuild. The host is reached at the static address its config sets
 # (features.system.proxmoxLxcServer.address), as root. TARGET=root@<ip>
 # overrides that, such as for a first deploy to the staging address.
+# ACTION=boot installs the new generation for the next boot without
+# switching to it, for a change that only works once the container has
+# moved, such as a new address on another VLAN.
 #
 # `all` loops over every bootstrap/servers/*.sh and re-invokes this same
 # script per host, rather than duplicating the single-host logic — one
@@ -17,6 +20,15 @@ set -euo pipefail
 
 HOST="${1:?usage: bootstrap/deploy.sh <host>|all}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+ACTION="${ACTION:-switch}"
+case "$ACTION" in
+  switch | boot) ;;
+  *)
+    echo "error: ACTION must be switch or boot, not ${ACTION}" >&2
+    exit 1
+    ;;
+esac
 
 if [ "$HOST" = "all" ]; then
   FAILED=()
@@ -135,5 +147,5 @@ if [ "$(uname -s)" = "Darwin" ]; then
   EXTRA_REBUILD_ARGS+=(--no-reexec --build-host "$TARGET")
 fi
 
-echo "==> building + switching .#${HOST} on ${TARGET}"
-nixos-rebuild switch --flake ".#${HOST}" --target-host "$TARGET" "${EXTRA_REBUILD_ARGS[@]}"
+echo "==> building + ${ACTION} .#${HOST} on ${TARGET}"
+nixos-rebuild "$ACTION" --flake ".#${HOST}" --target-host "$TARGET" "${EXTRA_REBUILD_ARGS[@]}"
