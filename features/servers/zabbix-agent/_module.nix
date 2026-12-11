@@ -7,11 +7,12 @@
   services.zabbixAgent = {
     enable = true;
     package = pkgs.zabbix70.agent2;
-    server = "192.168.1.3";
+    server = "192.168.10.3";
     # No LogFile: the NixOS module sets LogType = "console", so the agent
     # logs to the journal (journalctl -u zabbix-agent)
+    # No ServerActive: no item on this host is an active check, and the
+    # service VLAN isn't allowed to reach theMonitor's port 10051.
     settings = {
-      ServerActive = "192.168.1.3";
       PluginSocket = "/run/zabbix/agent.plugin.sock";
       ControlSocket = "/run/zabbix/zabbix_agent2.sock";
       Include = "/etc/zabbix/zabbix_agent2.d/plugins.d/*.conf";
@@ -25,5 +26,5 @@
   ];
 
   # The Zabbix server polls the agent
-  features.system.firewallAllowlist."10050" = [ "192.168.1.3" ];
+  features.system.firewallAllowlist."10050" = [ "192.168.10.3" ];
 }
