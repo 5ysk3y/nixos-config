@@ -27,6 +27,13 @@ My main desktop PC.
   hibernation image (`disko.nix`). The games disk is optional at boot.
 - Hyprland desktop with HDR, monitors as described and OpenRGB controlled case
   lighting (`rgb.nix`).
+- A new `home.sessionVariables` entry only reaches terminals after a fresh
+  login. Hyprland's startup copies the login environment into the systemd
+  user session, including home-manager's `__HM_SESS_VARS_SOURCED` marker,
+  so every terminal skips `hm-session-vars.sh`. The macbook doesn't have
+  this, as its terminals start from launchd with a clean environment.
+  Anything that must work right after a switch should take its value from
+  Nix directly, as `commit-msg` does with its token path.
 - Backups handled with restic to a networked backup host (`backup.nix`).
 - Nix builds are capped at 4 jobs of 4 cores, as per the CPU.
 
