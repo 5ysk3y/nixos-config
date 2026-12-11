@@ -89,8 +89,8 @@ mkdir -p -m 0700 "$(dirname "$dest")"
 if ! cmp -s "$tmp" "$dest"; then
   install -m 0600 "$tmp" "$dest"
   echo "    updated $dest"
-  if [ -n "$unit" ]; then
-    systemctl try-restart "$unit"
+  if [ -n "$unit" ] && systemctl is-active --quiet "$unit"; then
+    systemctl restart "$unit"
   fi
 fi
 REMOTE
