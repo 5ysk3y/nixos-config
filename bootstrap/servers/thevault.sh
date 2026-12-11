@@ -3,10 +3,10 @@
 #
 # deploy.sh reaches thevault at the static address in its system.nix, but
 # the very first deploy must override it: at that point the container is
-# still reachable at the staging IP (192.168.1.150), and system.nix's
+# still reachable at the staging IP (192.168.20.150), and system.nix's
 # address only takes effect *during* that first activation. Run the
 # one-time bootstrap as:
-#   TARGET=root@192.168.1.150 bootstrap/deploy.sh thevault
+#   TARGET=root@192.168.20.150 bootstrap/deploy.sh thevault
 # Every deploy after that needs no TARGET.
 
 # Hard requirement: this deploy must never run before the real Vaultwarden
@@ -19,7 +19,7 @@ preflight_check() {
     echo "error: ${TARGET} is not reachable over SSH." >&2
     echo "       Expected if the real container hasn't been created/booted" >&2
     echo "       yet, or if this is the first-ever deploy and TARGET wasn't" >&2
-    echo "       overridden to the staging IP (192.168.1.150) — see the" >&2
+    echo "       overridden to the staging IP (192.168.20.150) — see the" >&2
     echo "       comment at the top of this file." >&2
     exit 1
   fi
