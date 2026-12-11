@@ -1,7 +1,12 @@
 {
+  config,
   pkgs,
   ...
 }:
+let
+  certName = "thevault.home.arpa";
+  certDir = config.security.acme.certs.${certName}.directory;
+in
 {
   # Backup the whole data folder, so anything Vaultwarden adds is covered
   # without editing this: config.json (admin-panel settings, which override the
@@ -45,6 +50,10 @@
       DOMAIN = "https://bitwarden.home.arpa";
       ROCKET_ADDRESS = "0.0.0.0";
       ROCKET_PORT = 8000;
+      # TLS on the hop from the reverse proxies, which check it against the
+      # home root. Rocket reads the files when it starts, so a renewal
+      # restarts Vaultwarden.
+      ROCKET_TLS = ''{certs="${certDir}/fullchain.pem",key="${certDir}/key.pem"}'';
       SENDS_ALLOWED = true;
       INCOMPLETE_2FA_TIME_LIMIT = 3;
       DISABLE_ICON_DOWNLOAD = false;
@@ -84,9 +93,35 @@
     pkgs.vaultwarden # for `vaultwarden hash` if the admin token ever needs regenerating
   ];
 
-  # The reverse proxies on the service VLAN
-  features.system.firewallAllowlist."8000" = [
-    "192.168.20.5"
-    "192.168.20.7"
-  ];
+  # The certificate comes from the home ACME CA by HTTP-01: lego listens on
+  # port 80 only while it orders or renews. 60-day certificates, renewed with
+  # 30 days left.
+  security.acme = {
+    acceptTerms = true;
+    certs.${certName} = {
+      server = "https://ca.home.arpa/acme/acme/directory";
+      listenHTTP = ":80";
+      keyType = "ec256";
+      validMinDays = 30;
+      group = "vaultwarden";
+      reloadServices = [ "vaultwarden.service" ];
+    };
+  };
+
+  # Start only once a certificate exists. On a new host that's the
+  # placeholder the ACME module makes first, replaced by the real one.
+  systemd.services.vaultwarden = {
+    wants = [ "acme-${certName}.service" ];
+    after = [ "acme-${certName}.service" ];
+  };
+
+  features.system.firewallAllowlist = {
+    # The reverse proxies on the service VLAN
+    "8000" = [
+      "192.168.20.5"
+      "192.168.20.7"
+    ];
+    # The CA's HTTP-01 check
+    "80" = [ "192.168.10.230" ];
+  };
 }
