@@ -33,6 +33,7 @@ _: {
       # service hosts with an ACME client, through the router (F16)
       "192.168.20.5" # webServer
       "192.168.20.165" # syncthing hub
+      "192.168.20.9" # theVault
       # the step CLI on my machines
       "192.168.1.100"
       "192.168.1.113"
