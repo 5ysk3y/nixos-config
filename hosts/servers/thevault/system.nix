@@ -18,7 +18,7 @@ _: {
     zabbix-agent
   ];
 
-  features.system.proxmoxLxcServer.address = "192.168.1.9";
+  features.system.proxmoxLxcServer.address = "192.168.20.9";
 
   services.zabbixAgent.settings.Hostname = "theVault.home.arpa";
 

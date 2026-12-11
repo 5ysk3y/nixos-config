@@ -84,9 +84,9 @@
     pkgs.vaultwarden # for `vaultwarden hash` if the admin token ever needs regenerating
   ];
 
-  # Standard LAN reverse proxy allow list
+  # The reverse proxies on the service VLAN
   features.system.firewallAllowlist."8000" = [
-    "192.168.1.5"
-    "192.168.1.7"
+    "192.168.20.5"
+    "192.168.20.7"
   ];
 }
