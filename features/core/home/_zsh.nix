@@ -138,48 +138,22 @@ in
         template_path="''${template_path/#\~/$HOME}"
         template=$(cat "$template_path")
 
+        # The style itself is in the claude-code feature's
+        # rules.commit-messages, which claude -p loads as a user rule. These
+        # are only the mechanics of filling in the template.
         rules=(
-          "Fill in the commit message template below for the staged changes. Output only the commit message, as plain text: no preamble, no code fences around it, and no trailers such as Co-authored-by (one is added for you)."
-          ""
-          "Subject line: type(scope): summary"
-          "- type is one of the template's types."
-          "- scope is the host name, the features/ directory name, or the repo area (flake, ci, bootstrap, pkgs, githooks). Reuse a scope from the recent subjects below where one fits; leave out the scope and its parentheses if none does."
-          "- Imperative mood, lowercase first letter, no full stop."
-          "- The summary is a plain English phrase that reads naturally after 'This commit will'. Say what the change does for the user, not how it works (e.g. 'keep the laptop awake while it is plugged in')."
-          "- Aim for 65 characters or fewer, and never more than 72 in total: GitHub adds the PR number when merging."
-          ""
-          "Body: one blank line after the subject, every line wrapped at 72 characters, and one blank line between sections. Put each section heading (Why:, What:, Notes:) on a line of its own, as plain text without the template's # markers, with the section's text starting on the next line. Leave out the template's comment lines."
-          "- Why: one to three sentences, about 40 words and never more than 50. A typo, rename or one-line fix gets one sentence. Say what was wrong or missing and why it matters, then what the change does about it. Side fixes don't belong here: they're bullets in What."
-          "- Order the sentences problem, cause (only when it isn't obvious), fix, so each one follows from the one before. Name the fix directly, as in 'Setting content.tls.certificate_errors to block refuses these pages', rather than opening with 'This change'. Use 'This change' at most once, and only when nothing plainer fits."
-          "- End on the fix. Don't add a closing clause that restates the problem as solved, such as ', which removes the warning' or ', so the run stays green'."
-          "- These are the author's own commits, so 'I' and 'my' are fine where they read naturally."
-          "- Two Whys from this repo, to match in tone. Follow their shape, not their words, and aim shorter than the first."
-          "  'By default, qutebrowser asks what to do when a page's TLS certificate is invalid and only blocks third-party content outright. That prompt makes it easy to click through a certificate error and load a page that may be intercepted. Setting content.tls.certificate_errors to block refuses these pages without asking.'"
-          "  'The gitleaks job only ran when the changes filter flagged a CI-relevant change, so docs-only PRs skipped the scan. A skipped job still reports success as a required check, so a secret pasted into a README could merge without being scanned.'"
-          "- Keep the Why on the goal. Include a detail only if the reader needs it to see why the fix works. Which files, units or commands changed belongs in What."
-          "- Write it the way you'd say it to a colleague, not as a summary of facts gathered from the diff."
-          "- What: at most six bullets, one line each where possible: the option, file or package, then the change in plain words. Put all of one file's changes in one bullet rather than repeating its name. Leave out a bullet that only restates the Why, and leave the section out when nothing is left. When a bullet wraps, indent the continuation by 2 spaces so it lines up under the text."
-          "- Notes: only what someone needs to know before or after switching, in a sentence or two. Only suggest checks that apply to this repo's hosts. Leave it out unless there's a real caveat: a manual step, a breaking change or something that behaves differently after switching. How to check a service is running is not one."
-          ""
-          "Style:"
-          "- If the context starts with the author's intent, that is why they made the change. Base the subject and Why on it, in their words where they fit, rather than on your own reading of the diff. The diff only tells you what changed. State it as the reason for the change. Never write 'the author wanted' or 'the user asked'."
-          "- Write for someone who hasn't read the diff: say what a thing is before what was wrong with it, and let them follow along without connecting the dots themselves."
-          "- Plain words. Don't join clauses with colons or semicolons."
-          "- Be brief. Leave out anything a reader would delete: how the change was verified, internal mechanics they don't need, restatements."
-          "- Don't say the same thing in Why and What."
-          "- Never use these words or phrases: therefore, essentially, actually, simply, just, directly, successfully, accordingly, fully, ensure, robust, seamless, leverage, streamline, in order to, which means, as expected."
-          "- Describe only what the diff does: don't present code it leaves unchanged as changed, in the subject or the body."
-          "- Call each thing by its plain, usual name, or by the actual option, unit or file name. Don't make up labels, and don't borrow informal ones from code comments: say 'the blue', not 'the desk colour'."
-          "- Every word must be technically accurate. Leave out words that hint at a contrast or a history the message doesn't explain, such as 'itself', 'now' or 'again'. Keep one only if the sentence says what it contrasts with (e.g. 'the server sets the blue at startup, replacing the Hyprland command')."
-          "- Every sentence and bullet must be grammatical, correct English. Read each one on its own before answering."
-          "- Never reference PRs, issues or commits in a form GitHub links: no #123, no owner/repo#123, no GitHub URLs, even when the recent subjects or the diff contain them. Describe earlier changes in words, or name an upstream change as plain text without a # (e.g. nixpkgs PR 586820)."
+          "Fill in the commit message template below for the staged changes, following the commit message rules you've been given. Output only the commit message, as plain text: no preamble, no code fences around it, and no trailers such as Co-authored-by (one is added for you)."
+          "- For the scope, reuse one from the recent subjects below where it fits, and leave out the scope and its parentheses if none does."
+          "- If the context starts with the author's intent, that is the reason for the change."
+          "- Put one blank line after the subject and between sections, and wrap every body line at 72 characters. When a bullet wraps, indent the continuation by 2 spaces."
+          "- Write each section heading (Why:, What:, Notes:) as plain text on a line of its own, without the template's # markers, and leave out sections you don't need and the template's comment lines."
         )
 
         # flake.lock's diff is all hashes; --stat still lists the file
         diff=$(git diff --cached -- . ':(exclude)flake.lock')
 
         if $amend; then
-          task="This is an amend: the diff below is being folded into the existing commit shown as 'Previous commit message'. Update that message to describe the commit as a whole after the amend: extend the What bullets for the new changes, and only adjust Why/Notes if the new changes affect the rationale or caveats. Don't discard accurate parts of the original message just to sound different."
+          task="This is an amend: the diff below is being folded into the existing commit shown as 'Previous commit message'. Update that message to describe the commit as a whole after the amend: add to What only for new behaviour the Why doesn't cover, and only adjust Why/Notes if the new changes affect the rationale or caveats. Don't discard accurate parts of the original message just to sound different."
           context=$(printf 'Previous commit message (being amended):\n%s\n\nNewly staged changes to fold in:\nStaged files:\n%s\n\nDiff:\n%s' \
             "$(git log -1 --pretty=%B)" \
             "$(git diff --cached --stat)" \
@@ -207,7 +181,8 @@ in
         fi
 
         if ! msg=$(printf '%s' "$context" \
-          | env "''${claude_env[@]}" claude -p "$task"$'\n\n'"''${(F)rules}"$'\n\n'"$template"); then
+          | env "''${claude_env[@]}" claude -p "$task"$'\n\n'"''${(F)rules}"$'\n\n'"$template" \
+            --tools "" --no-session-persistence); then
           echo "commit-msg: claude failed" >&2
           if (( ''${#claude_env} )); then
             echo "commit-msg: if the setup token has expired, run claude setup-token and replace services/claude-code/token in sops" >&2

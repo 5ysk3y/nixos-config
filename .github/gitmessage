@@ -8,14 +8,13 @@
 # Each section's heading goes on a line of its own, its text below it.
 
 # Why:
-#   One to three sentences, 50 words at most: what was wrong or
-#   missing, then what the change does about it. One sentence is
-#   enough for a small fix.
+#   What's wrong or missing without this change, in the present tense,
+#   then what the change does about it. A sentence for a small fix, a
+#   short paragraph for a design change.
 
 # What:
-#   Six one-line bullets at most: the option, file or package, then
-#   the change in plain words. Skip anything Why already says, and
-#   leave the section out if nothing is left.
+#   Only what Why doesn't cover, such as side fixes. One bullet per
+#   change in behaviour, not per file. Most small commits leave it out.
 # -
 
 # Notes:

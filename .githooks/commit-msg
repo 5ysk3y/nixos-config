@@ -32,13 +32,14 @@ if [[ -n $second ]]; then
   exit 1
 fi
 
-# Warnings only: wording the commit style avoids, and a long Why
-banned='therefore|essentially|actually|successfully|accordingly|in order to|which means'
-hits=$(grep -oiwE "$banned" <<<"$message" | tr '[:upper:]' '[:lower:]' | sort -u | paste -sd, -)
-if [[ -n $hits ]]; then
-  echo "⚠ Commit message uses: $hits"
-fi
+# Warnings only: a long Why, and What bullets that list files rather
+# than behaviour (git already shows the files)
 why_words=$(( $(awk '/^Why:/{f=1;next} /^(What|Notes):/{f=0} f' <<<"$message" | wc -w) ))
-if (( why_words > 50 )); then
-  echo "⚠ Why is $why_words words; aim for 50 at most."
+if (( why_words > 80 )); then
+  echo "⚠ Why is $why_words words; keep it to what the change needs."
+fi
+file_bullets=$(awk '/^What:/{f=1;next} /^(Why|Notes):/{f=0} f' <<<"$message" \
+  | grep -cE '^- [^ ]*(\.[a-z]+|/)[^ ]*:' || true)
+if (( file_bullets > 0 )); then
+  echo "⚠ $file_bullets What bullet(s) start with a file name; describe the behaviour instead."
 fi

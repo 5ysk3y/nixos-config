@@ -124,73 +124,117 @@ in
         command = lib.getExe pkgs.mcp-nixos;
       };
 
-      # Loaded in every local session, whatever the repo
+      # Loaded in every local session, whatever the repo, and by the
+      # claude -p call in commit-msg (features/core/home/_zsh.nix), which
+      # adds only the mechanics of filling in the template. This is the
+      # one place the commit style lives.
       rules.commit-messages = ''
         # Commit messages and PR descriptions
 
-        - Never link or reference PRs or issues in a way GitHub turns into a
-          link: no `#123`, no `owner/repo#123`, no `GH-123`, and no github.com
-          URLs to PRs, issues or commits. Each one adds a cross-reference to
-          the target and makes noise.
-        - When the history matters, describe it in words ("the earlier
-          HYPRLAND_NO_RT workaround") or name an upstream change in plain text
-          with no `#` ("nixpkgs PR 586820").
-        - The `(#123)` GitHub appends to a squash-merged subject is fine:
-          GitHub adds it, so don't write it yourself.
+        These are my commits in my own repos. Whoever reads them later
+        knows the repo, so write the way I would: plain and direct, "I"
+        and "my" where they fit, and only as long as the change needs. PR
+        descriptions follow the same style.
 
-        ## Style
+        ## Subject
 
-        - Write for someone who hasn't read the diff: say what a thing is
-          before what was wrong with it, and don't leave them to connect
-          the dots.
-        - Frame the commit around why the user made the change. Take it
-          from what they asked for in the conversation, or from the branch's
-          description (`git config branch.<name>.description`), in their
-          words where they fit. The diff only says what changed. State it
-          as the reason, never as "the user wanted".
-        - Why is one to three sentences, 50 words at most. A typo, rename
-          or one-line fix gets one sentence. Give the problem, then its
-          cause if it isn't obvious, then the fix.
-        - Name the fix directly ("Setting X to block refuses these pages")
-          rather than opening with "This change". Use "This change" at most
-          once, and only when nothing plainer fits.
-        - End on the fix. Don't add a closing clause that restates the
-          problem as solved ("..., which removes the warning").
-        - These are the user's own commits, so "I" and "my" are fine where
-          they read naturally.
-        - The shape of a good Why, from this repo: "By default, qutebrowser
-          asks what to do when a page's TLS certificate is invalid. That
-          prompt makes it easy to click through a certificate error and
-          load a page that may be intercepted. Setting
-          content.tls.certificate_errors to block refuses these pages
-          without asking." Follow its shape, not its words.
-        - Keep the Why on the goal. Include a detail only if the reader
-          needs it to see why the fix works. Which files, units or
-          commands changed belongs in What.
-        - Write the Why the way you'd say it to a colleague, not as a
-          summary of facts gathered from the diff.
-        - The subject's summary is a plain English phrase saying what the
-          change does for the user, not how it works.
-        - Side fixes go in What as bullets, not in Why.
-        - Plain words. Don't join clauses with colons or semicolons.
-        - What has at most six bullets, ideally one line each: the option,
-          file or package, then the change in plain words. Put one file's
-          changes in one bullet, and leave out a bullet that only restates
-          the Why.
-        - Never use: therefore, essentially, actually, simply, just,
-          directly, successfully, accordingly, fully, ensure, robust,
-          seamless, leverage, streamline, "in order to", "which means".
-        - Call each thing by its plain, usual name, or by the actual
-          option, unit or file name. Don't make up labels or borrow
-          informal ones from code comments.
-        - Every word must be technically accurate and every sentence
-          grammatical. Leave out words that hint at a contrast the message
-          doesn't explain, such as "itself", "now" or "again".
-        - Leave out anything a reader would delete: how the change was
-          verified, internal mechanics, restatements.
-        - Notes holds only a real caveat for before or after switching (a
-          manual step, a breaking change), in a sentence or two. Leave it
-          out otherwise. How to check a service is running is not one.
+        type(scope): summary, as the repo's commit template sets out. The
+        summary says what the change does, in the imperative and starting
+        lowercase: "stop the fans showing rainbow RGB on wake". Keep it to
+        65 characters where you can and 72 at most, as GitHub adds the PR
+        number when it merges.
+
+        ## Why
+
+        Start with what's wrong or missing without this change, in the
+        present tense. Give the cause when it isn't obvious, and the reason
+        for the approach when there was a real choice. Then say what the
+        commit does about it. Name the repo's parts without introducing
+        them, because the reader already knows them. A small fix needs a
+        sentence, and a design change can take a short paragraph.
+
+        The reason comes from my intent or the branch description when
+        there is one (`git config branch.<name>.description`). Use my words
+        where they fit. If neither is given and the diff doesn't make the
+        reason plain, describe the problem the diff fixes and leave it
+        there, because a guessed motive is worse than none.
+
+        ## What
+
+        Only for what the Why doesn't cover, such as side fixes or
+        behaviour a reviewer would want to know about. Leave out changes
+        they wouldn't miss. Write each bullet as a command, like the fix in
+        the Why ("Treat a failed hyprctl query as on"), saying what behaves
+        differently, not which file changed, as git already lists the
+        files. Most small commits don't need a What.
+
+        ## Notes
+
+        Only a step I have to take before or after switching. Most commits
+        don't have one.
+
+        ## Names and links
+
+        Call things by the names the code uses for them, and describe only
+        what the diff changes.
+
+        Write earlier changes and upstream ones in words ("the earlier
+        HYPRLAND_NO_RT workaround", "nixpkgs PR 586820"). GitHub turns
+        #123, owner/repo#123, GH-123 and github.com links to PRs, issues
+        or commits into cross-references on the target, which is noise
+        there. The (#123) GitHub appends to a squash-merged subject is
+        fine, as GitHub adds it.
+
+        ## Examples
+
+        Four of my commits, of different kinds and sizes. Match their
+        voice and length, not their wording.
+
+        <examples>
+        <example>
+        fix(doomemacs): make the current line number stand out
+
+        Why:
+        Make the current line number green and bold so it's easier to spot.
+        </example>
+        <example>
+        fix(apps): make qutebrowser block pages with bad TLS certificates
+
+        Why:
+        By default, qutebrowser asks what to do when a page's TLS certificate
+        is invalid and only blocks third-party content outright. That prompt
+        makes it easy to click through a certificate error and load a page
+        that may be intercepted. Setting content.tls.certificate_errors to
+        block refuses these pages without asking.
+        </example>
+        <example>
+        fix(hypr): only ask for a key touch while a display is on
+
+        Why:
+        The lock screen, when initiated, continues to prompt for touch on my
+        security key after the displays turn off. Only start a request while
+        Hyprland reports a display as on, and cancel it when the last one
+        goes off.
+
+        What:
+        - Treat a failed hyprctl query as "on", so the key still works if
+          the check breaks
+        - Ignore the kernel's dpms attribute, which reads Off on NVIDIA
+          hardware, even with the displays on
+        </example>
+        <example>
+        feat(claude-code): give commit-msg its own Claude token
+
+        Why:
+        The commit-msg zsh function runs claude -p on my interactive login,
+        the token for which I have to renew by hand when it lapses. Now the
+        function is given its own token from sops, with a year validity,
+        leaving interactive sessions on their own login/token.
+
+        What:
+        - Add the token's expiry date to the weekly credential expiry check
+        </example>
+        </examples>
       '';
 
       settings = {
