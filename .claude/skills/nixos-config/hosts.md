@@ -9,6 +9,7 @@ example `.#nixosConfigurations.thevault`.
 | `macbook` | `darwin` | aarch64-darwin | base, personal, desktop / common, personal, darwin |
 | `attic` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
 | `thevault` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
+| `ca` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
 
 A `nixos-minimal` host gets neither sops-nix nor Home Manager.
 
@@ -55,7 +56,7 @@ M2 MacBook Air on nix-darwin.
   darwin in the past due to required upstream changes.
 - Dock entries are managed declaratively and pinned by store path.
 
-## attic and thevault
+## attic, thevault and ca
 
 Proxmox LXC servers, deployed from personal machines with
 `bootstrap/deploy.sh <host>`. Never switch on them locally, as they can't
@@ -65,7 +66,12 @@ fetch the private `nix-secrets` input.
   runs Tailscale only so GitHub Actions runners can reach the cache.
 - `thevault` runs Vaultwarden and a Zabbix agent. Its env file is placed
   outside the store by `bootstrap/servers/thevault.sh`.
-- Both keep `system.stateVersion = "25.05"` from their original install.
+- `ca` runs step-ca, the private ACME CA, on the mgmt VLAN. Its
+  intermediate's key and password are placed outside the store by
+  `bootstrap/servers/ca.sh`. It doesn't evaluate until its public
+  certificates are in `hosts/servers/ca/pki/`. The CA's policy allows
+  only one-level `*.home.arpa` names: `a.b.home.arpa` is refused.
+- All three keep `system.stateVersion = "25.05"` from the install image.
   Don't bump it.
 
 ## CI
