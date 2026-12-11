@@ -161,10 +161,10 @@ in
             globalAnnounceEnabled = false;
           };
 
-          gui = {
-            tls = true;
-            theme = "dark";
-          };
+          # No `gui` section here. Home Manager sends each settings section
+          # with a PUT, and a PUT of gui settings without a password replaces
+          # the one guiCredentials has just set. GUI TLS and the dark theme are
+          # kept in each machine's config.xml instead.
 
           devices = peerDevices;
           folders = renderedFolders;
