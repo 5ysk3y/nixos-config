@@ -196,13 +196,13 @@ check_github_items() {
     # stdout only — this line is captured into REPORT_LINES via $()
     # Uses redirect.github.com (no backlink) and plain link text (no owner/repo#N)
     case "$landed" in
-      yes) echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}s/${number}): \`${state}\` — landed in locked nixpkgs" ;;
-      no)  echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}s/${number}): \`${state}\` — NOT yet landed in locked nixpkgs" ;;
+      yes) echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}/${number}): \`${state}\` — landed in locked nixpkgs" ;;
+      no)  echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}/${number}): \`${state}\` — NOT yet landed in locked nixpkgs" ;;
       *)
         if [ "$reached_terminal_state" = true ]; then
-          echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}s/${number}): \`${state}\` — landing status unverified"
+          echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}/${number}): \`${state}\` — landing status unverified"
         else
-          echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}s/${number}): \`${state}\`"
+          echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}/${number}): \`${state}\`"
         fi
         ;;
     esac
