@@ -92,6 +92,7 @@
             };
           };
         };
+        qt.standardDialogs = "xdgdesktopportal";
         fuzzel.enable = false;
         hyprlock.enable = false;
         waybar.enable = false;
