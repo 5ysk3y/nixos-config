@@ -185,8 +185,13 @@ return function(WS, vars)
     size = { 1059, 735 },
     workspace = "name:" .. WS.WS3,
   })
-  hl.window_rule({ match = { title = "^(Wine System Tray)$" }, move = { 4313, 42 }, workspace = "name:" .. WS.WS3 })
-  hl.window_rule({ match = { class = "^explorer.exe$" }, float = true, move = { -2000, -2000 }, size = { 1, 1 }, no_focus = true })
+  -- Wine shows its system tray as a small window of its own, as Hyprland has
+  -- no tray it can dock into. It goes to a special workspace that is never
+  -- shown, as moving it off-screen doesn't hold. Under Wine's Wayland driver
+  -- it has class explorer.exe and no title. Under X11 it is titled Wine
+  -- System Tray.
+  hl.window_rule({ match = { class = "^(explorer\\.exe)$", title = "^$" }, workspace = "special:wine-tray silent", no_focus = true })
+  hl.window_rule({ match = { title = "^(Wine System Tray)$" }, workspace = "special:wine-tray silent", no_focus = true })
   hl.window_rule({ match = { class = "^(gamescope)$" }, no_blur = true, workspace = "name:" .. WS.WS3 })
   hl.window_rule({ match = { title = "^(007 First Light)$" }, no_blur = true, workspace = "name:" .. WS.WS3 })
   hl.window_rule({ match = { class = "^(steam_app_0)$" }, no_blur = true, workspace = "name:" .. WS.WS3 })
@@ -214,7 +219,15 @@ return function(WS, vars)
   -- rules that match on tags, so above the "+game" rule this never matched.
   -- no_auto_hdr keeps the BenQ in HDR (its cm = "hdr") even if a fullscreen
   -- game's surface turns SDR; a game's own HDR metadata still passes through.
-  hl.window_rule({ match = { tag = "game", fullscreen = true }, confine_pointer = true, no_auto_hdr = true })
+  -- idle_inhibit keeps the screen on while a game is fullscreen, which
+  -- stands in for GameMode's screensaver block, as that also fires for
+  -- launchers.
+  hl.window_rule({
+    match = { tag = "game", fullscreen = true },
+    confine_pointer = true,
+    no_auto_hdr = true,
+    idle_inhibit = "always",
+  })
 
   ------------------------------------------------------------------------
   -- GROUP MANAGEMENT
