@@ -19,6 +19,10 @@
     gamemode = {
       enable = true;
       enableRenice = true;
+      # GameMode blocks the screensaver for as long as any client has it on,
+      # and launchers such as Battle.net turn it on just by running. The
+      # compositor blocks idle for a fullscreen game instead.
+      settings.general.inhibit_screensaver = 0;
     };
   };
 }
