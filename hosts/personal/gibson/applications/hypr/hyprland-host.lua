@@ -194,7 +194,11 @@ return function(WS, vars)
   hl.window_rule({ match = { title = "^(Wine System Tray)$" }, workspace = "special:wine-tray silent", no_focus = true })
   hl.window_rule({ match = { class = "^(gamescope)$" }, no_blur = true, workspace = "name:" .. WS.WS3 })
   hl.window_rule({ match = { title = "^(007 First Light)$" }, no_blur = true, workspace = "name:" .. WS.WS3 })
-  hl.window_rule({ match = { class = "^(steam_app_0)$" }, no_blur = true, workspace = "name:" .. WS.WS3 })
+  -- Every Proton game's windows have class steam_app_<appid>. The tag-based
+  -- workspace rules above never match them, as the tags are added further
+  -- down, so without this a game that remaps its window opens on whichever
+  -- monitor the cursor is on.
+  hl.window_rule({ match = { class = "^(steam_app_[0-9]+)$" }, no_blur = true, workspace = "name:" .. WS.WS3 })
 
   ------------------------------------------------------------------------
   -- WINDOW RULES: idle inhibit
@@ -227,6 +231,17 @@ return function(WS, vars)
     confine_pointer = true,
     no_auto_hdr = true,
     idle_inhibit = "always",
+  })
+
+  -- Red Dead Redemption 2 leaves fullscreen whenever it loses focus. Hyprland
+  -- holds it fullscreen and ignores its requests to change that. The title
+  -- match leaves out the Rockstar launcher, which shares the game's class.
+  -- Heroic runs it through umu, so the class carries whichever app id umu
+  -- was given rather than Steam's 1174180.
+  hl.window_rule({
+    match = { class = "^(steam_app_[0-9]+)$", title = "^(Red Dead Redemption 2)$" },
+    fullscreen = true,
+    suppress_event = "fullscreen maximize",
   })
 
   ------------------------------------------------------------------------
