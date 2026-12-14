@@ -2,7 +2,7 @@
 # per-source option, so features that serve a port to specific LAN hosts
 # declare it here and the rules are generated once:
 #
-#   features.system.firewallAllowlist."8080" = [ "192.168.1.5" ];
+#   features.system.firewallAllowlist."8080" = [ "192.168.20.5" ];
 #
 # Import by name (config.flake.modules.nixos.firewall-allowlist) from the
 # features that use it. No matching -D rules are needed: firewall start and
@@ -18,8 +18,8 @@ in
     default = { };
     example = {
       "8080" = [
-        "192.168.1.5"
-        "192.168.1.7"
+        "192.168.20.5"
+        "192.168.20.7"
       ];
     };
     description = ''
