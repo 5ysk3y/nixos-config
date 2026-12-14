@@ -51,8 +51,9 @@ in
       default = [
         "192.168.1.100"
         "192.168.1.113"
+        "10.6.0.4"
       ];
-      description = "LAN hosts allowed to reach sshd — the machines that run bootstrap/deploy.sh.";
+      description = "Hosts allowed to reach sshd: the machines that run bootstrap/deploy.sh, including the MacBook over the VPN.";
     };
   };
 

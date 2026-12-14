@@ -30,7 +30,7 @@ _: {
       "192.168.10.220" # pbs
       "192.168.10.3" # theMonitor
       "192.168.10.250" # backupServer
-      # service hosts with an ACME client, through the router (F16)
+      # service hosts with an ACME client, allowed through the router
       "192.168.20.5" # webServer
       "192.168.20.165" # syncthing hub
       "192.168.20.9" # theVault
