@@ -79,7 +79,7 @@
 
     udev = {
       extraRules = ''
-        # Logitech C920 HD Pro Webcam Default Settings
+        # The Logitech C920's tilt and zoom, set each time it's plugged in
         SUBSYSTEM=="video4linux", KERNEL=="video[0-9]*", ATTR{index}=="0", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="082d", RUN+="${pkgs.v4l-utils}/bin/v4l2-ctl -d $devnode -c tilt_absolute=20000 -c zoom_absolute=150"
       '';
     };

@@ -39,17 +39,15 @@ in
   };
 
   systemd.services = {
-    # The RAM stays powered while suspended, and so do the RGB controllers
-    # on its sticks, which keep showing their last colour. Setting them
-    # black first keeps the case dark. openrgb-breathe stops first (it
-    # conflicts with sleep.target) so it can't light them again. The script
-    # waits until the server has written black to the hardware, which the
-    # openrgb command doesn't, so the sleep can't freeze a stick still lit.
-    # rgb-restore-after-sleep sets the desk lighting again on wake. The
-    # motherboard is left breathing on its own instead, so the fans' own
-    # rainbow doesn't show on wake while the server is finding it (off.py
-    # says why). Its "Breathing" in the desk colour is also saved on the
-    # board as its power-on effect, a one-off done by hand outside Nix.
+    # Darkens the lighting before every sleep. The RAM stays powered while
+    # suspended, and its sticks would keep showing their last colour.
+    # openrgb-breathe is stopped first (it conflicts with sleep.target), so
+    # it can't light them again, and off.py waits until black has reached
+    # the hardware. The motherboard (OFF_KEEP_*) keeps its own breathing
+    # effect instead of going black, so the fans don't flash a rainbow on
+    # wake; off.py says why. The same effect is saved on the board as its
+    # power-on effect, set once by hand. rgb-restore-after-sleep relights
+    # everything on wake.
     rgb-off-before-sleep = {
       description = "Turn the RGB lighting off before sleep";
       wantedBy = [ "sleep.target" ];

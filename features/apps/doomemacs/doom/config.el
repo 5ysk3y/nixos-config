@@ -1,61 +1,22 @@
 ;;; $DOOMDIR/config.el -*- lexical-binding: t; -*-
 
-;; Place your private configuration here! Remember, you do not need to run 'doom
-;; sync' after modifying this file!
+;; Home Manager installs this directory and runs `doom sync' when it changes
+;; (installDoomEmacs in the feature's _module.nix).
 
-
-;; Some functionality uses this to identify you, e.g. GPG configuration, email
-;; clients, file templates and snippets.
+;; Doom's template placeholders
 (setq user-full-name "John Doe"
       user-mail-address "john@doe.com")
 
-;; Doom exposes five (optional) variables for controlling fonts in Doom. Here
-;; are the three important ones:
-;;
-;; + `doom-font'
-;; + `doom-variable-pitch-font'
-;; + `doom-big-font' -- used for `doom-big-font-mode'; use this for
-;;   presentations or streaming.
-;;
-;; They all accept either a font-spec, font string ("Input Mono-12"), or xlfd
-;; font string. You generally only need these two:
-;; (setq doom-font (font-spec :family "monospace" :size 12 :weight 'semi-light)
-;;       doom-variable-pitch-font (font-spec :family "sans" :size 13))
-
-;; There are two ways to load a theme. Both assume the theme is installed and
-;; available. You can either set `doom-theme' or manually load a theme with the
-;; `load-theme' function. This is the default:
 (setq doom-theme 'doom-dracula)
 
-;; If you use `org' and don't want your org files in the default location below,
-;; change `org-directory'. It must be set before org loads!
+;; Must be set before org loads
 (setq org-directory "~/org/")
 
-;; This determines the style of line numbers in effect. If set to `nil', line
-;; numbers are disabled. For relative line numbers, set this to `relative'.
 (setq display-line-numbers-type 'relative)
 
-
-;; Here are some additional functions/macros that could help you configure Doom:
-;;
-;; - `load!' for loading external *.el files relative to this one
-;; - `use-package!' for configuring packages
-;; - `after!' for running code after a package has loaded
-;; - `add-load-path!' for adding directories to the `load-path', relative to
-;;   this file. Emacs searches the `load-path' when you load packages with
-;;   `require' or `use-package'.
-;; - `map!' for binding new keys
-;;
-;; To get information about any of these functions/macros, move the cursor over
-;; the highlighted symbol at press 'K' (non-evil users must press 'C-c c k').
-;; This will open documentation for it, including demos of how they are used.
-;;
-;; You can also try 'gd' (or 'C-c c d') to jump to their definition and see how
-;; they are implemented.
-
 (require 'gnus-dired)
-;; make the `gnus-dired-mail-buffers' function also work on
-;; ;; message-mode derived modes, such as mu4e-compose-mode
+;; Lets dired attach files to any message-mode buffer, such as
+;; mu4e-compose-mode, rather than only gnus's own
 (defun gnus-dired-mail-buffers ()
   "Return a list of active message buffers."
     (let (buffers)
@@ -172,12 +133,13 @@
   '(diff-hl-insert :foreground "#58a6ff" :background "#58a6ff")
   '(diff-hl-delete :foreground "#f0883e" :background "#f0883e"))
  
-;; increase character limit for max summary length
+;; Commit subjects and bodies up to 72 characters, as .githooks/commit-msg
+;; allows
 (after! git-commit
   (setq git-commit-summary-max-length 72
         git-commit-fill-column 72))
 
-;; TRAMP Stuffs
+;; TRAMP, for editing on the Ansible control node below
 (setq tramp-default-method "ssh")          ; faster than the default scp
 (setq remote-file-name-inhibit-cache nil)  ; cache aggressively
 (setq tramp-completion-reread-directory-timeout nil)

@@ -49,9 +49,10 @@ buildDotnetModule (finalAttrs: {
   ];
 
   projectFile = "src/XIVLauncher.Core/XIVLauncher.Core.csproj";
-  # File generated with:
-  # NIXPKGS_ALLOW_UNFREE=1 nix build .#xivlauncher-rb.passthru.fetch-deps --impure \
-  # ./result ./deps.json
+  # The NuGet lock file. To regenerate it after a version bump, build the
+  # fetch-deps script and run it, from the repo root:
+  #   NIXPKGS_ALLOW_UNFREE=1 nix build .#xivlauncher-rb.passthru.fetch-deps --impure
+  #   ./result pkgs/nixos-xivlauncher-rb/deps.json
   nugetDeps = ./deps.json;
 
   dotnet-sdk = dotnetCorePackages.combinePackages [

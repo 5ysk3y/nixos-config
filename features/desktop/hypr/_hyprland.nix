@@ -12,7 +12,7 @@
 
   config = {
 
-    # Host-level hyprland configuration
+    # The host's own monitors, binds and rules, loaded by the shared config
     xdg.configFile."hypr/hyprland-host.lua".source = config.features.home.hyprland.luaConfig;
 
     home.packages = with pkgs; [ hyprshutdown ];
