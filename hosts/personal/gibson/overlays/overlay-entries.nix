@@ -1,10 +1,10 @@
 # Single source of truth for gibson's overlays and their audit metadata.
 #
 # Every entry in `tracked` must be either:
-#   - exempt = true   — a conscious, visible opt-out (coupled/diagnostic,
-#                        no independent tracking; matches the old inline
-#                        "# audit-exempt" comment convention)
-#   - meta = { ... }   — real audit metadata, consumed by
+#   - exempt = true   — a deliberate opt-out, for an entry with nothing of
+#                        its own to track (one coupled to another entry, or
+#                        a diagnostic)
+#   - meta = { ... }   — audit metadata, read by
 #                        flake-parts/exports/overlay-audits.nix and checked
 #                        by both the pre-commit hook and the weekly CI audit
 #
@@ -14,9 +14,8 @@
 # entry that only exists to support one of these sets
 # `coupledTo = "<that entry's id>"` to stop applying with it.
 #
-# There is no third way for an entry to exist here without going through one
-# of those two paths — this file *is* what builds nixpkgs.overlays, so an
-# omitted exempt/meta isn't a missed check, it structurally has nowhere to go.
+# An entry with neither fails evaluation (validateTrackedList in
+# overlay-audits.nix), so no override applied from here goes unaudited.
 #
 # Cross-referencing another tracked entry's overridden value must use
 # `final.<key>`, never `prev.<key>` — `final` is always the fully-resolved

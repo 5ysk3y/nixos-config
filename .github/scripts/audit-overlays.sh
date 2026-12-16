@@ -9,10 +9,8 @@ set -euo pipefail
 GITHUB_WORKSPACE="${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}"
 GITHUB_OUTPUT="${GITHUB_OUTPUT:-/dev/stdout}"
 
-# Liveness-check logic (resolve_config_namespace, check_override_evaluates,
-# check_entry_liveness) is shared with the pre-commit hook via this file,
-# so it exists in exactly one place rather than two hand-copied
-# implementations that could drift.
+# The liveness check (check_entry_liveness and its helpers), shared with
+# the pre-commit hook
 # shellcheck source=.githooks/lib/overlay-liveness.sh
 source "${GITHUB_WORKSPACE}/.githooks/lib/overlay-liveness.sh"
 
