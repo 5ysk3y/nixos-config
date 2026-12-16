@@ -28,11 +28,10 @@ done
 echo "Running flake shape check …"
 nix flake show --no-write-lock-file >/dev/null
 
-# Detect platform
 os="$(uname -s)"
 
-# Evaluate the full system derivation, not just pkgs — this is what catches
-# module/option errors before CI does.
+# Evaluate this platform's whole system, not just pkgs, so module and
+# option errors show up before CI does.
 case "$os" in
   Linux)
     echo "Running eval check for nixosConfigurations.gibson (linux) …"

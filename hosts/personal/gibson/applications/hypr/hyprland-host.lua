@@ -203,6 +203,8 @@ return function(WS, vars)
   ------------------------------------------------------------------------
   -- WINDOW RULES: idle inhibit
   ------------------------------------------------------------------------
+  -- Keeps the screen awake while the VM's SPICE console has focus. The
+  -- spicy alias (features/services/virtualisation) gives it this title.
   hl.window_rule({ match = { title = "^(th3h4x0r)$" }, idle_inhibit = "focus" })
 
   ------------------------------------------------------------------------

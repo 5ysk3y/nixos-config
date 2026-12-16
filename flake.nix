@@ -2,13 +2,12 @@
   description = "5ysk3y's Systems Flake";
 
   inputs = {
-    # nixpkgs repos
-    # Primary: used for all NixOS and darwin builds
+    # What every host builds against
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # Stable: used for selectively pinning packages that need stability
+    # The stable release, as pkgs-stable, for the odd package that needs
+    # pinning to it
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.11";
 
-    # nix-darwin / mac related
     nix-darwin.url = "github:nix-darwin/nix-darwin";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     mac-app-util = {
@@ -28,15 +27,14 @@
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
 
-    # home-manager
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
-    # secrets
+    # sops-encrypted secrets, in a private repo: fetching it takes an SSH key
+    # with access to it
     nix-secrets.url = "git+ssh://git@github.com/5ysk3y/nix-secrets.git?ref=main";
     nix-secrets.flake = false;
 
-    # other stuff
     flake-parts.url = "github:hercules-ci/flake-parts";
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
     import-tree.url = "github:denful/import-tree";
@@ -70,9 +68,9 @@
       inputs.flake-parts.follows = "flake-parts";
     };
 
-    # Used as a Nix store path in features/apps/doomemacs/_module.nix for the
-    # rsync-based activation script. The input hash drives the stamp-based
-    # doom sync-skip logic — keeping as a flake input is intentional.
+    # Doom's core and modules, which the doomemacs feature copies into
+    # ~/.config/emacs. Their store paths are part of the key that decides when
+    # to run doom sync again, so an update reaches Emacs at the next switch.
     doomemacs.url = "github:doomemacs/core";
     doomemacs.flake = false;
     doomemacs-modules.url = "github:doomemacs/modules";
@@ -83,7 +81,7 @@
     scroll-mpris.url = "github:BEST8OY/ScrollMPRIS";
     scroll-mpris.flake = false;
 
-    # Add in stylix for management of GTK theming.
+    # Themes the desktop and its apps from one base16 scheme (features/core/stylix)
     stylix = {
       url = "github:nix-community/stylix";
       inputs.nixpkgs.follows = "nixpkgs";

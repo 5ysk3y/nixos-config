@@ -8,7 +8,7 @@ let
   certDir = config.security.acme.certs.${certName}.directory;
 in
 {
-  # Backup the whole data folder, so anything Vaultwarden adds is covered
+  # Back up the whole data folder, so anything Vaultwarden adds is covered
   # without editing this: config.json (admin-panel settings, which override the
   # environment) only appears once a setting is saved there. The live database
   # is excluded in favour of the consistent copy in backup data.

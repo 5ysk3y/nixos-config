@@ -1,11 +1,8 @@
-# ==============================================
-# Based on doomemacs's author's config:
-#   https://github.com/hlissner/dotfiles/blob/master/modules/editors/emacs.nix
-#
-# Emacs Tutorials:
-#  1. Official: <https://www.gnu.org/software/emacs/tour/index.html>
-#  2. Doom Emacs: <https://github.com/doomemacs/doomemacs/blob/master/docs/index.org>
-#
+# Doom Emacs, with Doom itself copied from its flake inputs into
+# ~/.config/emacs and the private config in ./doom. Activation runs doom sync
+# whenever any of them change, and an Emacs daemon runs as a user service.
+# Started from Doom's author's own setup:
+# https://github.com/hlissner/dotfiles/blob/master/modules/editors/emacs.nix
 { inputs }:
 {
   config,
@@ -296,10 +293,10 @@ lib.mkMerge [
         KeepAlive = true;
         StandardOutPath = "/tmp/emacs-daemon.log";
         StandardErrorPath = "/tmp/emacs-daemon.err";
-        # ./doom is copied to the store on its own: as a
-        # bare path it was written as its location in this repo's source,
-        # which changes with every commit, so every switch reloaded the
-        # daemon.
+        # "${./doom}" copies the directory to the store on its own. Written as
+        # a bare path it would be its location inside this repo's source,
+        # which changes with every commit and so would restart the daemon on
+        # every switch.
         restartTriggers = [
           "${inputs.doomemacs}"
           "${inputs.doomemacs-modules}"

@@ -79,7 +79,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.build_needed == 'true'
     steps:
-      # Local actions are read from the checkout
+      # First, as the local actions below (./.github/actions/...) are read from
+      # the checkout
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Join the tailnet
         uses: ./.github/actions/tailnet
