@@ -120,7 +120,7 @@ set -a; . "$TMP/rest-credentials"; set +a   # RESTIC_REST_USERNAME, RESTIC_REST_
 # rest-server's certificate is signed by the home CA. Trusted explicitly
 # here, since the Mac's keychain may not hold it (restic then trusts only
 # this CA, which is all this session talks to).
-export RESTIC_CACERT="$PWD/features/core/system/security/certs/root-ca.crt"
+export RESTIC_CACERT="$PWD/features/core/system/security/certs/root-ca-2026.crt"
 
 restic --no-cache snapshots --latest 1   # the backup from step 0
 restic --no-cache restore latest --target "$STAGE" "${PRE_INSTALL_INCLUDES[@]}"
