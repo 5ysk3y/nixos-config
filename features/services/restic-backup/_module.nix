@@ -155,11 +155,9 @@ in
         checkOpts =
           map (lib.replaceStrings [ "%" ] [ "%%" ]) b.checkOpts
           ++ lib.optionals (b.checkOpts != [ ]) retryLock;
-        # Status file truncated first, before any caller-supplied
-        # prepare step — if that step itself fails, onFailure below
-        # still fires and overwrites with "local failure" regardless,
-        # but truncating first keeps the intent readable: this run's
-        # status starts clean before anything else happens.
+        # Empty the status file before the backup's own prepare step, so
+        # each run's status starts clean. If that step fails, onFailure
+        # still writes "local failure" over it.
         backupPrepareCommand =
           ": > ${b.statusFile}"
           + lib.optionalString (b.backupPrepareCommand != null) ("\n" + b.backupPrepareCommand);

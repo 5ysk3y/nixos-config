@@ -5,7 +5,8 @@
   args,
   ...
 }:
-# Not my repo - Check it out here: https://github.com/BEST8OY/ScrollMPRIS
+# ScrollMPRIS, a third-party scrolling MPRIS title for Waybar, built from
+# the scroll-mpris flake input: https://github.com/BEST8OY/ScrollMPRIS
 let
   src = inputs.scroll-mpris;
   cargoToml = pkgs.lib.importTOML "${src}/Cargo.toml";

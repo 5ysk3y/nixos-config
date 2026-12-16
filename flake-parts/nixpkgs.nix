@@ -1,4 +1,5 @@
-# sets a nixpkgs policy for hosts, supplementary sets and perSystem outputs.
+# The nixpkgs config (nixpkgsConfig) that hosts, the supplementary package
+# sets and perSystem outputs all import nixpkgs with.
 { inputs, ... }:
 let
   nixpkgsConfig = {

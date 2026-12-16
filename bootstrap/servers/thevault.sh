@@ -11,8 +11,7 @@
 
 # Hard requirement: this deploy must never run before the real Vaultwarden
 # database is already in place, or the first successful service start
-# creates a fresh, empty one. This replaced an earlier
-# stop-the-service-after-first-start plan that carried real risk.
+# creates a fresh, empty one.
 preflight_check() {
   echo "==> checking ${TARGET} is reachable"
   if ! ssh "${SSH_OPTS[@]}" -o ConnectTimeout=5 "$TARGET" 'true' 2>/dev/null; then

@@ -4,7 +4,8 @@
 _: {
   programs.ssh = {
     enable = true;
-    # Home Manager's old defaults are being removed; OpenSSH's own apply
+    # Leaves out Home Manager's own `Host *` defaults, which it is phasing
+    # out, so OpenSSH's defaults apply
     enableDefaultConfig = false;
 
     settings = {

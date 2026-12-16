@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Generic deploy entry point for any server host with secrets delivered via
-# a plain file over SSH (not sops-nix — see hosts/servers/*/system.nix for
-# why). Usage: bootstrap/deploy.sh <host>|all
+# Deploys a server host, delivering its secrets as plain files over SSH.
+# The servers have no age key and no sops-nix module, so they never decrypt
+# anything themselves. Usage: bootstrap/deploy.sh <host>|all
 #
 # Host-specific detail lives in bootstrap/servers/<host>.sh, which may
 # define push_secrets() and preflight_check() functions that run before the
@@ -12,10 +12,9 @@
 # switching to it, for a change that only works once the container has
 # moved, such as a new address on another VLAN.
 #
-# `all` loops over every bootstrap/servers/*.sh and re-invokes this same
-# script per host, rather than duplicating the single-host logic — one
-# host failing doesn't stop the rest from being attempted, and the exit
-# code reflects whether anything failed overall (so CI can act on it).
+# `all` runs this script again for each bootstrap/servers/*.sh. One host
+# failing doesn't stop the rest, and the exit status says whether any
+# failed.
 set -euo pipefail
 
 HOST="${1:?usage: bootstrap/deploy.sh <host>|all}"

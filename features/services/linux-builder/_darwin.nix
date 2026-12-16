@@ -26,8 +26,8 @@ in
     };
   };
 
-  # Declared, but not started at boot or kept alive for resource
-  # purposes.
+  # Not started at boot or kept running, as the VM holds 4 cores and 4 GB
+  # while up. `linux-builder start|stop` runs it when needed.
   launchd.daemons.linux-builder.serviceConfig = {
     RunAtLoad = lib.mkForce false;
     KeepAlive = lib.mkForce false;
