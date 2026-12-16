@@ -1,8 +1,6 @@
-# Single source of truth for the system-wide (cross-host) overlays and their
-# audit metadata. See hosts/personal/gibson/overlays/overlay-entries.nix for the full
-# convention explanation. Kept underscore-prefixed like the other files in
-# this directory, per the dendritic convention of excluding it from
-# import-tree's flake-parts module discovery.
+# The overlays every host gets, and their audit metadata. See
+# hosts/personal/gibson/overlays/overlay-entries.nix for the convention.
+# The _ prefix keeps import-tree from loading it as a flake-parts module.
 #
 # An entry may also carry `permittedInsecurePackages`, which ./_module.nix
 # merges into nixpkgs.config, so a permit is removed together with the entry

@@ -1,19 +1,12 @@
 #!/usr/bin/env bash
-# Shared overlay-liveness-checking logic.
+# The overlay liveness check: does each tracked override still evaluate
+# against the locked nixpkgs, whatever the state of its tracking issue or
+# PR. Sourced by .githooks/pre-commit, .github/scripts/audit-overlays.sh and
+# .github/scripts/name-overlay-failures.sh, so all three resolve an entry's
+# evalHosts and evalAttr the same way.
 #
-# Sourced by both .githooks/pre-commit and .github/workflows/audit-overlays.yaml
-# so the actual evalHosts/evalAttr resolution and nix-eval check exists in
-# exactly one place. A future fix to this logic (see: the qtwebengine
-# evalAttr-defaulting incident) only needs to happen once, and both callers
-# get it automatically rather than risking silent drift between two
-# hand-copied implementations.
-#
-# This file intentionally does NOT include the GitHub issue/PR
-# tracking-status checks (check_github_items etc.) — those only make sense
-# in CI, calling out to the GitHub API on a schedule. Running that against
-# every local commit would be slow and pointless. Only the part that's
-# genuinely identical in both contexts — "does this override still
-# evaluate" — lives here.
+# The GitHub issue/PR checks (check_github_items) stay in audit-overlays.sh:
+# they call the GitHub API, which only the scheduled CI audit needs.
 
 # resolve_config_namespace: determines whether a host lives under
 # nixosConfigurations or darwinConfigurations, by probing both.

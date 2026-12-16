@@ -7,10 +7,9 @@
 let
   inherit (config.infra) hosts;
 
-  # Validate strategy-specific required fields at eval time.
-  # This means `nix eval .#overlayAudits` fails loudly with a clear message
-  # if an audit entry is structurally wrong, rather than silently producing
-  # a bad result that only surfaces when CI runs.
+  # Checks each strategy's required fields at eval time, so a malformed
+  # entry fails `nix eval .#overlayAudits` with a message saying what's
+  # missing, rather than producing a bad audit in CI.
   # `entry` is the meta exactly as written, before the option defaults below
   # fill it in, so a missing field reads as `or` its default here.
   validateEntry =
@@ -45,13 +44,10 @@ let
     entry;
 
   # Every entry in an overlay-entries.nix `tracked` list must declare either
-  # `exempt = true` (a conscious, visible opt-out) or `meta` (real audit
-  # metadata). Without this assertion, an entry with neither would still
-  # apply its override completely normally via the overlays module —
-  # it just wouldn't show up in flake.overlayAudits at all, silently
-  # invisible to both the liveness check and CI. This is what actually makes
-  # "there's no third way for an override to exist untracked" true, rather
-  # than just a convention someone has to remember to follow.
+  # `exempt = true` (a deliberate opt-out) or `meta` (audit metadata). An
+  # entry with neither would still apply its override, but would be missing
+  # from flake.overlayAudits, so neither the liveness check nor CI would
+  # ever look at it.
   validateTrackedList =
     hostKey: tracked:
     let
@@ -77,18 +73,12 @@ let
 
   # Reads one overlay-entries.nix — the same file that builds
   # nixpkgs.overlays for its host (or, for shared entries, the feature that
-  # owns it). Every entry in its `tracked` list is either `exempt = true` or
-  # carries `meta`; validateTrackedList enforces that before filtering, so an
-  # entry with neither fails eval loudly rather than silently falling
-  # through. `meta` is extracted from the rest.
+  # owns it), validates its `tracked` list, and returns the `meta` of each
+  # entry that has one, keyed by id.
   #
-  # Only `inputs` is passed here, not `pkgs` — metadata extraction (id, meta,
-  # exempt) never forces evaluation of the `overlay` function bodies, so a
-  # host whose overlay-entries.nix also wants a real `pkgs` (e.g. for
-  # deriving `system`) still works correctly here via laziness; it only
-  # needs the real value when actually building, which happens through
-  # overlaysModule (flake-parts/hosts/registry.nix, also in infraLib), not
-  # through this metadata-only import.
+  # Only `inputs` is passed: reading id, meta and exempt never forces an
+  # entry's `overlay`. The overlays themselves are applied by
+  # overlaysModule (flake-parts/hosts/registry.nix).
   readAudits =
     key: entriesFile:
     let

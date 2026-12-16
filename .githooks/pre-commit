@@ -53,15 +53,10 @@ echo "Actionlint"
 bash "$(git rev-parse --show-toplevel)/.githooks/lib/actionlint.sh" --cached
 
 # ── Overlay audit liveness check ────────────────────────────────────────────
-# Every host's and the system-wide overlays/overlay-entries.nix is the single
-# source of truth for both the actual override and its audit metadata — a
-# temporary override with no `exempt = true` and no `meta` can't silently
-# exist there (enforced by an eval-time assertion in overlay-audits.nix).
-#
-# The actual liveness check — does each override still evaluate against the
-# current locked nixpkgs, independent of tracking status — is shared with CI
-# via .githooks/lib/overlay-liveness.sh, so this logic exists in exactly one
-# place rather than as two hand-copied implementations that could drift.
+# Each overlay-entries.nix (a host's, or a feature's _overlay-entries.nix)
+# holds both the overrides and their audit metadata. When one is staged,
+# check every tracked override still evaluates against the locked nixpkgs,
+# with the same check CI's overlay audit runs (lib/overlay-liveness.sh).
 repo_root="$(git rev-parse --show-toplevel)"
 # shellcheck source=lib/overlay-liveness.sh
 source "${repo_root}/.githooks/lib/overlay-liveness.sh"
