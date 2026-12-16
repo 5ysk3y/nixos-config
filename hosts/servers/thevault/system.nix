@@ -3,10 +3,8 @@
 #   bootstrap/deploy.sh thevault
 # (root SSH is key-only, see features/servers/proxmox-lxc-server).
 #
-# Never `switch` locally on this host — same reasoning as attic: it has no
-# access to fetch the private nix-secrets flake input, so local flake
-# evaluation here is a non-starter regardless of what this host's own
-# modules reference.
+# Never `switch` locally on this host: it can't fetch the private
+# nix-secrets flake input, so it can't evaluate this flake at all.
 #
 # No secrets live in this file or anywhere under the Nix store on this
 # host. Vaultwarden's env file is delivered as a plain root:root 0600 file

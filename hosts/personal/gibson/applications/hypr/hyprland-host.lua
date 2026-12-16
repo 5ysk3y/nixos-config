@@ -320,8 +320,8 @@ return function(WS, vars)
     hl.exec_cmd("[group new lock] qutebrowser")
     hl.exec_cmd("bitwarden")
     hl.exec_cmd(terminal)
-    -- Grouped with qutebrowser, Cider and Discord by the window.open hook
-    -- above
+    -- Each joins its partner's group through GROUP_WITH above: Claude
+    -- with qutebrowser, Jellyfin with Cider, Signal with Discord
     hl.exec_cmd("claude-desktop")
     hl.exec_cmd("jellyfin-desktop")
     hl.exec_cmd("signal-desktop")

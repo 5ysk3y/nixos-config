@@ -3,14 +3,12 @@
 #   bootstrap/deploy.sh attic
 # (root SSH is key-only, see features/servers/proxmox-lxc-server).
 #
-# Never `switch` locally on this host: it has no access to fetch the
-# private nix-secrets flake input, so local flake evaluation here is a
-# non-starter regardless of what this host's own modules reference.
+# Never `switch` locally on this host: it can't fetch the private
+# nix-secrets flake input, so it can't evaluate this flake at all.
 #
-# Tailscale on this host is unrelated to the above — it exists solely so
-# GitHub Actions runners can reach the :8080 cache API for CI build/push,
-# same as the CI-facing allowed-hosts entries in features/servers/attic-server.
-# It plays no part in LAN admin/deploy access.
+# Tailscale is here only so GitHub Actions runners can reach the cache API
+# on :8080 (features/servers/attic-server opens that port on the tailnet).
+# Deploys and admin go over the LAN.
 { inputs }:
 _: {
   imports = with inputs.self.modules.nixos; [

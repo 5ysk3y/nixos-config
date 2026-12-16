@@ -37,7 +37,7 @@
         name = "Noto Sans Mono";
       };
       sizes = {
-        terminal = 10; # already set
+        terminal = 10;
         # GUI apps. For qutebrowser it's the UI font, and its pages' default
         # font size is derived from it; gibson sets a smaller UI font itself.
         applications = 12;
