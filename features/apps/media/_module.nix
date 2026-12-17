@@ -30,9 +30,8 @@ let
     af = "lavfi=[aformat=channel_layouts=7.1,pan=stereo|FL<1.0*FC+0.6*FL+0.4*SL+0.3*BL+0.5*LFE|FR<1.0*FC+0.6*FR+0.4*SR+0.3*BR+0.5*LFE,dynaudnorm=f=150:g=15:p=0.9:m=8]";
   };
 
-  # qutebrowser's profile, for yt-dlp's cookies
-  qutebrowserData =
-    if isDarwin then "~/Library/Application Support/qutebrowser" else "~/.local/share/qutebrowser";
+  # qutebrowser's profile, for yt-dlp's cookies, where this host has it
+  qutebrowserData = lib.attrByPath [ "features" "home" "qutebrowser" "dataDir" ] null config;
 in
 {
   options.features.home.media.hwdec = lib.mkOption {
@@ -73,7 +72,7 @@ in
 
         yt-dlp = {
           enable = true;
-          settings = {
+          settings = lib.optionalAttrs (qutebrowserData != null) {
             cookies-from-browser = "chromium:'${qutebrowserData}'";
           };
         };
