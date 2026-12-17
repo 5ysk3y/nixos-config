@@ -27,6 +27,7 @@ let
     stateHome
     ;
   appSupport = "${homeDirectory}/Library/Application Support";
+  qutebrowserData = lib.attrByPath [ "features" "home" "qutebrowser" "dataDir" ] null config;
 
   # Directories holding secrets, keys or credentials, and everything in them
   secretDirs = [
@@ -57,9 +58,8 @@ let
     "${stateHome}/syncthing"
 
     # Login sessions and tokens: desktop keyring (Claude Desktop's sign-in
-    # lives here), browser profile, Bitwarden, messaging apps
+    # lives here), Bitwarden, messaging apps
     "${dataHome}/keyrings"
-    "${dataHome}/qutebrowser"
     "${configHome}/Bitwarden"
     "${configHome}/Signal"
     "${configHome}/discord"
@@ -70,11 +70,12 @@ let
     "${homeDirectory}/Library/Caches/rbw"
 
     "${appSupport}/Syncthing"
-    "${appSupport}/qutebrowser"
     "${appSupport}/Bitwarden"
     "${appSupport}/Signal"
     "${appSupport}/discord"
-  ];
+  ]
+  # qutebrowser's profile, with its sign-ins and cookies
+  ++ lib.optional (qutebrowserData != null) qutebrowserData;
 
   # Single files holding credentials
   secretFiles = [

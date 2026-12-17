@@ -29,7 +29,18 @@ let
   };
 in
 {
-  programs = {
+  options.features.home.qutebrowser.dataDir = lib.mkOption {
+    type = lib.types.str;
+    readOnly = true;
+    default =
+      if pkgs.stdenv.hostPlatform.isDarwin then
+        "${config.home.homeDirectory}/Library/Application Support/qutebrowser"
+      else
+        "${config.xdg.dataHome}/qutebrowser";
+    description = "Where qutebrowser keeps its profile: cookies, history and sign-ins.";
+  };
+
+  config.programs = {
     qutebrowser = {
       enable = true;
       package = lib.mkIf pkgs.stdenv.hostPlatform.isLinux qutebrowser;

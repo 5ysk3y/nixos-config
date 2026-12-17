@@ -21,10 +21,13 @@ let
     else
       "${config.xdg.configHome}/rbw";
 
-  # Settings that belong to this host rather than to the account. A native
-  # dialog on each OS, so unlocking works without a terminal.
+  # The PIN dialog gpg-agent uses (features/core/home/_gpg.nix), a native
+  # one on each OS, so unlocking works without a terminal
+  pinentry = lib.getExe config.services.gpg-agent.pinentry.package;
+
+  # Settings that belong to this host rather than to the account
   hostSettings = (pkgs.formats.json { }).generate "rbw-host-settings.json" {
-    pinentry = if isDarwin then lib.getExe pkgs.pinentry_mac else "${pinentryQt}";
+    pinentry = if isDarwin then pinentry else "${pinentryQt}";
   };
 
   # Qt reads the theme stylix sets (qtct and Kvantum) from these variables.
@@ -44,7 +47,7 @@ let
     ${lib.concatStrings (
       lib.mapAttrsToList (name: value: "export ${name}=${lib.escapeShellArg (toString value)}\n") qtTheme
     )}
-    exec ${pkgs.pinentry-qt}/bin/pinentry-qt "$@"
+    exec ${pinentry} "$@"
   '';
 
   secret = config.sops.secrets."services/rbw/config".path;
