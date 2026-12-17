@@ -33,8 +33,10 @@ in
     settings = {
       git_protocol = "ssh";
       aliases = {
+        pr-checks = "!gh pr checks --watch";
         pr-claude = "!gh pr create -fa \"@me\" --title \"$(git log -1 --format=%s)\" --body \"$(git log -1 --format=%b | grep -viE \"^co-authored-by:\")\" \"$@\"";
         pr-create = "!gh pr create -fa \"@me\"";
+        pr-merge = "!gh pr merge --auto --delete-branch --squash";
       };
     };
     hosts = {

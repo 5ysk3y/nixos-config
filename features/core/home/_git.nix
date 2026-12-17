@@ -70,8 +70,14 @@ in
 
       alias = {
         newpr = "!${newpr}";
+        ce = "!git commit --edit";
+        cp = "!git cherry-pick";
+        cpn = "!git cherry-pick -n";
+        rm = "!git rebase main";
         st = "!git status";
         tidy = "!${tidy}";
+        wl = "!git worktree list";
+        wr = "!git worktree remove";
       };
 
       # Drop remote-tracking branches deleted upstream on every fetch
