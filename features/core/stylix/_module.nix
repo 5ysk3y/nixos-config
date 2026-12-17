@@ -61,6 +61,10 @@
       })
 
       (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+        # No GTK apps run on the macbook, so nothing reads these themes
+        gtk.enable = false;
+        gtksourceview.enable = false;
+
         ghostty = {
           colors.override = {
             base05 = "d8e2ec";
