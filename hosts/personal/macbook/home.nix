@@ -16,8 +16,6 @@
     # release notes before changing it.
     stateVersion = "23.11";
 
-    pointerCursor.enable = false;
-
     packages = with pkgs; [
       arp-scan
       bfg-repo-cleaner

@@ -11,6 +11,9 @@
   # it from the desktop's system fonts.
   home.packages = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin [ pkgs.hack-font ];
 
+  # The cursor theme below, which only Linux desktops use
+  home.pointerCursor.enable = pkgs.stdenv.hostPlatform.isLinux;
+
   stylix = {
     enable = true;
     # Stylix and Home Manager both track master, whose release strings drift
