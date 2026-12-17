@@ -6,6 +6,7 @@
     wireshark
   ];
 
+  # For bootstrap/deploy.sh, which deploys the servers from here
   environment.systemPackages = with pkgs; [
     nixos-rebuild
   ];
