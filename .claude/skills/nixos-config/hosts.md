@@ -55,6 +55,17 @@ M2 MacBook Air on nix-darwin.
 - qutebrowser's Qt stack has needed pinning to a nixpkgs that builds on
   darwin in the past due to required upstream changes.
 - Dock entries are managed declaratively and pinned by store path.
+- `~/Sync` links into iCloud Drive (`CloudDocs/Sync`). The macbook only
+  receives that folder from syncMaster over Syncthing.
+- App Store apps come back with `app-store-restore`. iPad apps and apps
+  from vendors (Claude, the game launchers, Yubico Authenticator) go back by
+  hand, as the bootstrap README lists.
+- qutebrowser is made the default browser in Home Manager activation, which
+  first unregisters every older build from Launch Services. macOS otherwise
+  sends links to an old build that lacks the macbook overlay's patches.
+- macOS was installed at the factory (13.0, November 2022) and has only
+  been upgraded since. The bootstrap README's macbook restore hasn't been
+  run end to end yet.
 
 ## attic, thevault and ca
 
