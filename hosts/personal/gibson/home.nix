@@ -14,8 +14,6 @@
     # release notes before changing it.
     stateVersion = "23.11";
 
-    pointerCursor.enable = true;
-
     sessionVariables = {
       NIXOS_OZONE_WL = 1;
       QT_SCALE_FACTOR_ROUNDING_POLICY = "RoundPreferFloor";
