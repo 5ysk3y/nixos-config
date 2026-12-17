@@ -77,6 +77,9 @@
 
   features = {
     home = {
+      # The M2's media engine, through VideoToolbox
+      media.hwdec = "videotoolbox";
+
       syncthing = {
         enable = true;
 
