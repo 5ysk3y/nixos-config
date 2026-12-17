@@ -81,7 +81,11 @@ in
     finder = {
       # List view
       FXPreferredViewStyle = "Nlsv";
+      # Empty items from the bin after 30 days
+      FXRemoveOldTrashItems = true;
     };
+
+    ".GlobalPreferences"."com.apple.mouse.scaling" = 0.875;
 
     # Tap to click, and three-finger drag
     trackpad = {
