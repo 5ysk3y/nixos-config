@@ -124,6 +124,12 @@ in
         command = lib.getExe pkgs.mcp-nixos;
       };
 
+      # Diagnostics after edits and symbol navigation in .nix files
+      lspServers.nixd = {
+        command = lib.getExe pkgs.nixd;
+        extensionToLanguage.".nix" = "nix";
+      };
+
       # Loaded in every local session, whatever the repo, and by the
       # claude -p call in commit-msg (features/core/home/_zsh.nix), which
       # adds only the mechanics of filling in the template. This is the
