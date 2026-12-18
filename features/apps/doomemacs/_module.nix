@@ -144,7 +144,6 @@ lib.mkMerge [
 
       packages = with pkgs; [
         emacsPkg
-        git
         (ripgrep.override { withPCRE2 = true; })
         gnutls
         imagemagick
@@ -291,8 +290,9 @@ lib.mkMerge [
         };
         RunAtLoad = true;
         KeepAlive = true;
-        StandardOutPath = "/tmp/emacs-daemon.log";
-        StandardErrorPath = "/tmp/emacs-daemon.err";
+        # Kept across reboots, and shown in Console
+        StandardOutPath = "${config.home.homeDirectory}/Library/Logs/emacs-daemon.log";
+        StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/emacs-daemon.err";
         # "${./doom}" copies the directory to the store on its own. Written as
         # a bare path it would be its location inside this repo's source,
         # which changes with every commit and so would restart the daemon on
