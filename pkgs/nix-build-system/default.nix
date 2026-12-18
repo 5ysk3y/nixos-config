@@ -1,21 +1,17 @@
-{ pkgs, nvd-summary }:
+{
+  pkgs,
+  nvd-summary,
+  rebuild,
+}:
 let
-  inherit (pkgs.stdenv.hostPlatform) isDarwin;
-
-  rebuild =
-    if isDarwin then
-      ''darwin-rebuild build --flake "$CONFIG" --option eval-cache false --show-trace''
-    else
-      ''nixos-rebuild --flake "$CONFIG" build --option eval-cache false --show-trace'';
-
-  # No exact darwin equivalent of systemd-inhibit's --mode=block/--why semantics;
-  # caffeinate -is is the closest analogue (idle + AC-power system sleep, released
-  # automatically when the wrapped command exits, exit code passed through).
-  inhibit =
-    if isDarwin then
-      "caffeinate -is"
-    else
-      ''systemd-inhibit --no-pager --no-legend --mode=block --who="''${USER:-$(id -un)}" --why='NixOS System Building' '';
+  inherit
+    (rebuild {
+      inherit pkgs;
+      why = "NixOS System Building";
+    })
+    tool
+    inhibit
+    ;
 in
 pkgs.writeShellApplication {
   name = "nix-build-system";
@@ -26,7 +22,7 @@ pkgs.writeShellApplication {
     cd "$CONFIG"
     echo "Beginning build. This may take some time."
     echo ""
-    ${inhibit} ${rebuild}
+    ${inhibit} ${tool} build --flake "$CONFIG" --option eval-cache false --show-trace
     echo ""
     echo "Build complete. Providing result:"
     echo ""
