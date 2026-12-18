@@ -7,6 +7,6 @@
     nix-settings = lib.modules.importApply ./_nix-settings.nix { inherit inputs; };
     ssh = ./_ssh.nix;
     zoxide = ./_zoxide.nix;
-    zsh = ./_zsh.nix;
+    zsh = lib.modules.importApply ./_zsh.nix { inherit inputs; };
   };
 }

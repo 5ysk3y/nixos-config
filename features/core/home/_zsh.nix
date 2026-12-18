@@ -1,3 +1,4 @@
+{ inputs }:
 {
   config,
   lib,
@@ -5,14 +6,13 @@
   ...
 }:
 let
-  # The rebuild command for this platform, minus the action. On NixOS it
-  # runs under systemd-inhibit so the machine can't suspend or shut down
-  # mid-activation.
-  rebuildCmd =
-    if pkgs.stdenv.hostPlatform.isDarwin then
-      "sudo darwin-rebuild"
-    else
-      "systemd-inhibit --no-pager --no-legend --mode=block --who='${config.infra.host.username}' --why='NixOS Upgrades' sudo nixos-rebuild";
+  # The rebuild command for this platform, minus the action, kept awake
+  # until it finishes
+  rebuild = inputs.self.lib.rebuild {
+    inherit pkgs;
+    why = "NixOS Upgrades";
+  };
+  rebuildCmd = "${rebuild.inhibit} sudo ${rebuild.tool}";
 
   # Starts attic-push-system (features/services/attic-client) without waiting for
   # it, where the host has it, so a new system reaches the cache straight

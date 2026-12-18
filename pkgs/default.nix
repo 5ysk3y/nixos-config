@@ -1,3 +1,4 @@
+{ config, ... }:
 let
   # Linux-only packages, defined once: published as flake packages, and
   # through overlays.default for modules (features/apps/gaming), so they
@@ -13,7 +14,10 @@ in
     {
       packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (linuxPackages pkgs) // rec {
         nvd-summary = pkgs.callPackage ./nvd-summary { };
-        nix-build-system = pkgs.callPackage ./nix-build-system { inherit nvd-summary; };
+        nix-build-system = pkgs.callPackage ./nix-build-system {
+          inherit nvd-summary;
+          inherit (config.flake.lib) rebuild;
+        };
       };
     };
 
