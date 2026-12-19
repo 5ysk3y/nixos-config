@@ -1,9 +1,10 @@
 { inputs }:
 { lib, pkgs, ... }:
 {
-  imports = with inputs.self.modules.darwin; [
-    linux-builder
-    wireshark
+  imports = [
+    (lib.modules.importApply ./backup.nix { inherit inputs; })
+    inputs.self.modules.darwin.linux-builder
+    inputs.self.modules.darwin.wireshark
   ];
 
   # For bootstrap/deploy.sh, which deploys the servers from here

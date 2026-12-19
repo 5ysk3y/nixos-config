@@ -64,7 +64,14 @@ M2 MacBook Air on nix-darwin.
   first unregisters every older build from Launch Services. macOS otherwise
   sends links to an old build that lacks the macbook overlay's patches.
 - macOS was installed at the factory (13.0, November 2022) and has only
-  been upgraded since. The bootstrap README's macbook restore hasn't been
+  been upgraded since; it was on 27.3 in December 2026.
+- Backups handled with restic to the same rest-server as gibson
+  (`backup.nix`), tried hourly by launchd and run once a day when at
+  home. They run through `/usr/local/libexec/restic-backup-shell`, a
+  small root-only launcher that holds the Full Disk Access grant; without
+  it restic exits 3 and the job notifies "Backup incomplete". A copy of
+  `/bin/bash` can't do this job: macOS's launch constraints kill Apple's
+  binaries run from anywhere else (OS_REASON_CODESIGNING). The bootstrap README's macbook restore hasn't been
   run end to end yet.
 
 ## attic, thevault and ca

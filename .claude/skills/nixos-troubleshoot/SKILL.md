@@ -54,6 +54,14 @@ finds the earlier fix.
   services set at boot. When a problem appears only after a wake, look at
   the units ordered after the sleep targets in
   `hosts/personal/gibson/system.nix`.
+- A backup whose `check` sits waiting on a lock usually has a stale lock
+  left by a manual command, not a stuck job. A `restic-<name>` command
+  piped into something that stops reading early, such as `head`, is
+  killed by SIGPIPE before it can remove its lock. Compare the lock's PID
+  (`restic-<name> list locks`, then `restic-<name> cat lock <id>`) with
+  `ps`, then run `restic-<name> unlock`, which removes only locks it can
+  prove stale. Never use `--remove-all` while a backup runs. Suggest
+  `--no-lock` for read-only commands like `ls`, `find` and `snapshots`.
 - The servers managed by the repo can't be inspected unless I give access, and
   they are never switched locally.
 
