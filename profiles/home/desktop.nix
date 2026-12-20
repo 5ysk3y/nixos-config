@@ -1,10 +1,7 @@
 # Home configuration for the Linux desktop
-{ config, inputs, ... }:
+{ config, ... }:
 {
-  infra.profiles.homeManager.desktop.imports = [
-    inputs.wayland-pipewire-idle-inhibit.homeModules.default
-  ]
-  ++ (with config.flake.modules.homeManager; [
+  infra.profiles.homeManager.desktop.imports = with config.flake.modules.homeManager; [
     claude-desktop
     dimland
     fuzzel
@@ -15,6 +12,5 @@
     obs-studio
     playerctld
     waybar
-    wayland-idle-inhibit
-  ]);
+  ];
 }

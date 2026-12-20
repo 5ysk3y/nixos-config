@@ -96,6 +96,7 @@ label:focus {
 #custom-media,
 #custom-rbw,
 #idle_inhibitor,
+#custom-keep-awake,
 #custom-steelseries,
 #mode {
   padding: 4px 10px;
@@ -116,7 +117,8 @@ label:focus {
 #disk:hover,
 #temperature:hover,
 #pulseaudio:hover,
-#idle_inhibitor:hover {
+#idle_inhibitor:hover,
+#custom-keep-awake:hover {
   background-color: @panelHi;
 }
 
@@ -266,7 +268,7 @@ label:focus {
   border-left-color: @chromeDim;
 }
 
-/* ── Quickhacks drawer: rbw lock, then the idle inhibitor ────────────── */
+/* ── Quickhacks drawer: rbw lock, idle inhibitor, keep-awake ─────────── */
 
 #custom-rbw {
   color: @cyan;
@@ -283,6 +285,26 @@ label:focus {
   color: @violet;
   border-left-color: @violet;
   box-shadow: 0 0 16px alpha(@violet, 0.22);
+}
+
+/* keep-awake: unplugged (off), jacked in by hand (on), or held up by
+   audio, SSH or a backup (auto). */
+#custom-keep-awake {
+  color: @chromeDim;
+  border-left-color: @chromeDim;
+}
+
+#custom-keep-awake.on {
+  color: @yellow;
+  border-left-color: @yellow;
+  text-shadow: 0 0 6px @yellowGlow;
+  box-shadow: 0 0 16px @yellowGlow;
+}
+
+#custom-keep-awake.auto {
+  color: @cyan;
+  border-left-color: @cyan;
+  text-shadow: 0 0 6px @cyanGlow;
 }
 
 .sub-icons > * {

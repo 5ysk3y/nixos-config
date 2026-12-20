@@ -24,7 +24,10 @@ _: {
       else
         {
           tool = "nixos-rebuild";
-          inhibit = "systemd-inhibit --no-pager --no-legend --mode=block --who=\"\${USER:-$(id -un)}\" --why='${why}'";
+          # Sleep and shutdown only: an idle lock would pause hypridle and
+          # keep the displays on for the whole build. Idle sleep still
+          # waits, as keep-awake counts blocking sleep locks.
+          inhibit = "systemd-inhibit --no-pager --no-legend --mode=block --what=sleep:shutdown --who=\"\${USER:-$(id -un)}\" --why='${why}'";
         };
   };
 }
