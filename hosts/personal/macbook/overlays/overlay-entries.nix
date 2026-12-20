@@ -56,5 +56,34 @@ _: {
     });
   };
   tracked = [
+    {
+      id = "restic";
+      meta = {
+        strategy = "nixpkgs-issue";
+        description = "Skips the com.apple.data-container-personality xattr when backing up, which made the ~/Library/Containers tree blob over 500 MB";
+        evalAttr = "restic";
+        systems = [ "aarch64-darwin" ];
+        trackingIssues = [
+          {
+            repo = "restic/restic";
+            number = 3643;
+          }
+        ];
+        notes = "Upstream plans to store large xattrs as data blobs; check that a fixed release stores them that way before dropping this";
+      };
+      # macOS puts a 3-5 MB plist in this attribute on every folder in
+      # ~/Library/Containers. restic stores attributes inside the
+      # directory's tree blob, which is never split, so the Containers tree
+      # reached 513 MiB. Reading or copying it needs several times that in
+      # memory at once, which backupServer's offsite copy can't spare, and
+      # each day a container changes adds another one. The attribute isn't
+      # backed up or restored; macOS writes it when it sets up a container.
+      # Only the macbook's restic is patched.
+      overlay = _final: prev: {
+        restic = prev.restic.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [ ./patches/restic-skip-container-personality.patch ];
+        });
+      };
+    }
   ];
 }

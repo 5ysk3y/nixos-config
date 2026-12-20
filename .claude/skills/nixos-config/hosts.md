@@ -73,6 +73,13 @@ M2 MacBook Air on nix-darwin.
   `/bin/bash` can't do this job: macOS's launch constraints kill Apple's
   binaries run from anywhere else (OS_REASON_CODESIGNING). The bootstrap README's macbook restore hasn't been
   run end to end yet.
+- The macbook's restic is patched (`overlays/overlay-entries.nix`) to skip
+  the `com.apple.data-container-personality` attribute. macOS puts a
+  3-5 MB plist in it on every folder in `~/Library/Containers`, and restic
+  keeps attributes in the directory's tree blob, which is never split. The
+  Containers tree reached 513 MiB, and backupServer's offsite copy was
+  killed for lack of memory each time it reached it. Look for blobs that
+  size with `restic cat index` if a copy or prune runs out of memory.
 
 ## attic, thevault and ca
 
