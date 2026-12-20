@@ -74,12 +74,14 @@ in
           };
           checkOpts = mkOption {
             type = types.listOf types.str;
-            default = [ "--read-data-subset=5%" ];
+            default = [ "--read-data-subset=2G" ];
             description = ''
               Options for the `restic check` run after every backup and prune.
-              A failed check fails the backup unit, so it's recorded in the
-              status file like any other failure. The default re-reads a
-              random 5% of the repository's data each run; [ ] disables the check.
+              A failed check fails the backup, so it's recorded in the status
+              file like any other failure. The default re-reads a random 2G of
+              the repository's data each run: a fixed amount, so the check
+              doesn't grow with the repository, while every pack is still read
+              over time. [ ] disables the check.
             '';
           };
           statusFile = mkOption {
