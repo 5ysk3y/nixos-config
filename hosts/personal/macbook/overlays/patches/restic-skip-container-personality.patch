@@ -1,0 +1,19 @@
+diff --git a/internal/fs/node_xattr.go b/internal/fs/node_xattr.go
+index 71ecf92..b483bf3 100644
+--- a/internal/fs/node_xattr.go
++++ b/internal/fs/node_xattr.go
+@@ -107,6 +107,14 @@ func nodeFillExtendedAttributes(node *data.Node, path string, ignoreListError bo
+ 
+ 	node.ExtendedAttributes = make([]data.ExtendedAttribute, 0, len(xattrs))
+ 	for _, attr := range xattrs {
++		// nixos-config: macOS puts a multi-megabyte plist in this attribute on
++		// every folder in ~/Library/Containers. restic stores attributes
++		// inside the directory's tree blob, which is never split, so that one
++		// tree grows to hundreds of MB. Skipped until restic can store large
++		// attributes elsewhere (restic/restic#3643).
++		if attr == "com.apple.data-container-personality" {
++			continue
++		}
+ 		attrVal, err := getxattr(path, attr)
+ 		if err != nil {
+ 			warnf("can not obtain extended attribute %v for %v: %v\n", attr, path, err)
