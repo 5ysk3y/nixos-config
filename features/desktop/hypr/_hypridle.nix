@@ -111,6 +111,25 @@ let
     fi
     exec ${pkgs.systemd}/bin/systemctl hibernate
   '';
+
+  # A listener fires once per idle spell, so the sleep listener starts this
+  # rather than sleeping outright. It waits while keep-awake reports
+  # anything holding off sleep (./_keep-awake.nix), and sleeps once nothing
+  # does, so music that stops an hour into an idle spell still lets the PC
+  # sleep. The listener's on-resume stops it on any input.
+  keepAwake = lib.getExe config.features.home.hyprland.keepAwake.package;
+  idleSleepWhenFree = pkgs.writeShellScript "hypr-idle-sleep-when-free" ''
+    last=
+    while reasons=$(${keepAwake} blockers); do
+      if [ "$reasons" != "$last" ]; then
+        echo "Holding off idle sleep: ''${reasons//$'\n'/, }"
+        last=$reasons
+      fi
+      sleep 60
+    done
+    echo "Nothing holds off idle sleep"
+    exec ${idleSleep}
+  '';
 in
 {
   options.features.home.hyprland = {
@@ -128,6 +147,14 @@ in
 
   config = {
     home.packages = with pkgs; [ wtype ];
+
+    systemd.user.services.idle-sleep = {
+      Unit.Description = "Idle sleep once nothing holds it off";
+      Service = {
+        Type = "exec";
+        ExecStart = "${idleSleepWhenFree}";
+      };
+    };
     services = {
       hypridle = {
         enable = true;
@@ -158,7 +185,8 @@ in
             }
             {
               timeout = 1800;
-              on-timeout = "${idleSleep}";
+              on-timeout = "systemctl --user start --no-block idle-sleep.service";
+              on-resume = "systemctl --user stop --no-block idle-sleep.service";
             }
           ];
         };

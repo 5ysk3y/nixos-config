@@ -90,8 +90,26 @@ in
           modules = [
             "custom/rbw"
             "idle_inhibitor"
+            "custom/keep-awake"
           ];
         };
+
+        # Holds off idle sleep only; the displays still dim, lock and turn
+        # off. idle_inhibitor beside it keeps everything on. Polled for the
+        # automatic reasons (audio, SSH, backups, a rebuild ending), which
+        # nothing signals; a run takes about 40ms. keep-awake on/off sends
+        # the signal itself.
+        "custom/keep-awake" =
+          let
+            keepAwake = lib.getExe config.features.home.hyprland.keepAwake.package;
+          in
+          {
+            "return-type" = "json";
+            exec = "${keepAwake} waybar";
+            interval = 5;
+            signal = 10;
+            on-click = "${keepAwake} toggle";
+          };
 
         "custom/rbw" =
           let

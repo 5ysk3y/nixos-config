@@ -91,7 +91,7 @@
       media.hwdec = "nvdec";
 
       # The combined HDMI / external-speaker sink (speakers.nix)
-      waylandIdleInhibit.sinks = [ "HDMI / External" ];
+      hyprland.keepAwake.audioSinks = [ "HDMI / External" ];
 
       mako = {
         output = "DP-1";

@@ -3,6 +3,7 @@
   imports = [
     ./_hyprland.nix
     ./_hypridle.nix
+    ./_keep-awake.nix
     ./_hyprlock.nix
     ./_portal.nix
   ];
