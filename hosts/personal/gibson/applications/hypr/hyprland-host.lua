@@ -3,7 +3,7 @@ return function(WS, vars)
 
   hl.config({
     render = {
-      direct_scanout = 1,
+      direct_scanout = 2,
       non_shader_cm = 2,
       cm_auto_hdr = 1,
     },
