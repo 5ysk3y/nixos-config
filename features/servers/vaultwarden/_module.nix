@@ -33,9 +33,17 @@ in
       "--tag"
       "nix"
     ];
+    # The copy is checked before it's backed up, so a bad copy fails this
+    # run instead of turning up at restore time
     backupPrepareCommand = ''
+      set -eu
       mkdir -p /var/lib/vaultwarden/backup
       ${pkgs.sqlite}/bin/sqlite3 /var/lib/vaultwarden/db.sqlite3 ".backup '/var/lib/vaultwarden/backup/db.sqlite3'"
+      result=$(${pkgs.sqlite}/bin/sqlite3 /var/lib/vaultwarden/backup/db.sqlite3 "PRAGMA integrity_check")
+      if [ "$result" != ok ]; then
+        echo "database copy failed its integrity check: $result" >&2
+        exit 1
+      fi
     '';
   };
 
