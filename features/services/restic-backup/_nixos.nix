@@ -84,6 +84,13 @@ in
           onFailure = [
             "restic-backup-failure-${name}.service"
           ];
+          # Lowest CPU and disk priority, so a run that starts at boot or on
+          # resume (Persistent) stays out of the way of whoever is using the
+          # host. The prepare step runs at the same priority.
+          serviceConfig = {
+            Nice = 19;
+            IOSchedulingClass = "idle";
+          };
           # A run that fell due during sleep starts on resume, while logind
           # still refuses sleep inhibitors ("The operation inhibition has
           # been requested for is already running"), so systemd-inhibit fails
