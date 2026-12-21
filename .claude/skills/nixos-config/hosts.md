@@ -37,6 +37,15 @@ My main desktop PC.
   Nix directly, as `commit-msg` does with its token path.
 - Backups handled with restic to a networked backup host (`backup.nix`).
 - Nix builds are capped at 4 jobs of 4 cores, as per the CPU.
+- To keep gibson awake when asked, run `keep-awake on <duration>`
+  (`features/desktop/hypr/_keep-awake.nix`), such as `keep-awake on 30m`,
+  as my user and never with sudo. Don't start a `systemd-inhibit` of your
+  own: `keep-awake off` and the Waybar toggle can't cancel one, and it can
+  refuse a suspend I start by hand. `keep-awake status` shows what is
+  holding off idle sleep. keep-awake only stops idle sleep, so the screens
+  still dim, lock and turn off. To keep the screens on, use Waybar's idle
+  inhibitor. The switch is a file in `/run/user/1000`, which Claude's
+  sandbox can't write, so `on` and `off` need to run outside it.
 
 Past problems:
 
