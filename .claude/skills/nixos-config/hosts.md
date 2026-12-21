@@ -10,6 +10,7 @@ example `.#nixosConfigurations.thevault`.
 | `attic` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
 | `thevault` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
 | `ca` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
+| `webstandby` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
 
 A `nixos-minimal` host gets neither sops-nix nor Home Manager.
 
@@ -90,7 +91,7 @@ M2 MacBook Air on nix-darwin.
   killed for lack of memory each time it reached it. Look for blobs that
   size with `restic cat index` if a copy or prune runs out of memory.
 
-## attic, thevault and ca
+## attic, thevault, ca and webstandby
 
 Proxmox LXC servers, deployed from personal machines with
 `bootstrap/deploy.sh <host>`. Never switch on them locally, as they can't
@@ -105,7 +106,15 @@ fetch the private `nix-secrets` input.
   `bootstrap/servers/ca.sh`. It doesn't evaluate until its public
   certificates are in `hosts/servers/ca/pki/`. The CA's policy allows
   only one-level `*.home.arpa` names: `a.b.home.arpa` is refused.
-- All three keep `system.stateVersion = "25.05"` from the install image.
+- `webstandby` is the standby reverse proxy behind haproxy on the router,
+  which prefers webServer (a Pi, not yet in this flake). The sites live
+  in `features/servers/web-proxy`, written so webServer's replacement can
+  take the same feature. Each proxy orders its own certificates by
+  HTTP-01, and since haproxy sends the CA's check to whichever proxy is
+  up, a proxy without the token fetches it from its peer on 8081. haproxy
+  can reach the proxies on 8080 and 8443 with the PROXY protocol; 80 and
+  443 stay plain for theMonitor and direct tests.
+- All four keep `system.stateVersion = "25.05"` from the install image.
   Don't bump it.
 - Each one's Proxmox firewall file (`/etc/pve/firewall/<vmid>.fw`) is
   generated from its config (`system.build.proxmoxFirewall`: `ipfilter`
