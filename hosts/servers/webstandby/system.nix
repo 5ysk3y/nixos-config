@@ -15,14 +15,13 @@ _: {
     zabbix-agent
   ];
 
-  features.system.proxmoxLxcServer = {
-    address = "192.168.20.7";
+  features.servers = {
+    base.address = "192.168.20.7";
     # the new container; the old Debian webstandby was 109
-    vmid = 107;
+    proxmox.vmid = 107;
+    # webServer, the primary
+    webProxy.peer = "192.168.20.5";
   };
-
-  # webServer, the primary
-  features.servers.webProxy.peer = "192.168.20.5";
 
   services.zabbixAgent.settings.Hostname = "webstandby.home.arpa";
 

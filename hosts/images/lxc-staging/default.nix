@@ -34,7 +34,7 @@
       {
         nixpkgs.hostPlatform = "x86_64-linux";
         networking.hostName = "lxc-staging";
-        features.system.proxmoxLxcServer.address = "192.168.20.150";
+        features.servers.base.address = "192.168.20.150";
         system.stateVersion = "25.05";
       }
     ];

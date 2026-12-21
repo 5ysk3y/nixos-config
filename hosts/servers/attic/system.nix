@@ -16,9 +16,9 @@ _: {
     tailscale
   ];
 
-  features.system.proxmoxLxcServer = {
-    address = "192.168.20.110";
-    vmid = 111;
+  features.servers = {
+    base.address = "192.168.20.110";
+    proxmox.vmid = 111;
   };
 
   system.stateVersion = "25.05"; # inherited from the original LXC install — do not bump to match other hosts

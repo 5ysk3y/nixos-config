@@ -1,0 +1,125 @@
+# Shared baseline for the NixOS servers, deployed remotely over the LAN
+# with bootstrap/deploy.sh (root SSH, key-only): a static address on eth0,
+# sshd for the deploy hosts only, and garbage collection sized for small
+# disks. Each host sets its own address; everything else is common.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.features.servers.base;
+  # The router is .1 on every VLAN, so a host's gateway follows from its
+  # address: 192.168.20.110 gives 192.168.20.1.
+  subnetGateway =
+    address: lib.concatStringsSep "." (lib.take 3 (lib.splitString "." address) ++ [ "1" ]);
+in
+{
+  options.features.servers.base = {
+    address = lib.mkOption {
+      type = lib.types.str;
+      example = "192.168.20.110";
+      description = "Static IPv4 address (/24) for eth0, in the subnet of the host's VLAN.";
+    };
+    gateway = lib.mkOption {
+      type = lib.types.str;
+      default = subnetGateway cfg.address;
+      defaultText = lib.literalMD "`.1` in the subnet of `address`";
+      description = "Default gateway for eth0: the router's address on the host's VLAN.";
+    };
+    nameservers = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "192.168.1.1" ];
+      description = ''
+        DNS servers. AdGuard on the router answers on 192.168.1.1 only, and
+        every VLAN reaches it there, so this doesn't follow the gateway.
+      '';
+    };
+    rootAuthorizedKeys = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = config.features.system.sshKeys.yubikeys;
+      defaultText = lib.literalExpression "config.features.system.sshKeys.yubikeys";
+      description = "Keys allowed to SSH in as root: what bootstrap/deploy.sh connects with.";
+    };
+    sshAllowedSources = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "192.168.1.100"
+        "192.168.1.113"
+        "10.6.0.4"
+      ];
+      description = "Hosts allowed to reach sshd: the machines that run bootstrap/deploy.sh, including the MacBook over the VPN.";
+    };
+  };
+
+  config = {
+    networking = {
+      useDHCP = false;
+      interfaces.eth0.ipv4.addresses = [
+        {
+          inherit (cfg) address;
+          prefixLength = 24;
+        }
+      ];
+      defaultGateway = {
+        address = cfg.gateway;
+        interface = "eth0";
+      };
+      inherit (cfg) nameservers;
+    };
+
+    # SSH is not opened on the firewall generally (openFirewall = false
+    # below); only the allowlisted deploy hosts get through.
+    features.system.firewallAllowlist."22" = cfg.sshAllowedSources;
+
+    # The servers have small disks, and a deploy after a nixpkgs update
+    # copies a whole new system (over 1 GiB) next to the running one. The
+    # desktops' weekly collection, which keeps a week of generations, can
+    # leave too little room for that. A server is rebuilt from git, so a
+    # rollback older than a few days is a deploy of an older commit.
+    nix = {
+      gc = {
+        dates = lib.mkForce "daily";
+        options = lib.mkForce "--delete-older-than 3d";
+      };
+      # Nix also collects unused paths by itself when free space drops
+      # below min-free, while building and while receiving paths from a
+      # deploy, until max-free is free again
+      settings = {
+        min-free = 1024 * 1024 * 1024;
+        max-free = 3 * 1024 * 1024 * 1024;
+      };
+    };
+
+    services.resolved.enable = true;
+
+    services.openssh = {
+      enable = true;
+      authorizedKeysInHomedir = false;
+      openFirewall = false;
+      settings = {
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+        PermitRootLogin = "prohibit-password";
+        # Hybrid post-quantum key exchanges only (see the client's list in
+        # features/core/home/_ssh.nix)
+        KexAlgorithms = [
+          "mlkem768x25519-sha256"
+          "sntrup761x25519-sha512"
+          "sntrup761x25519-sha512@openssh.com"
+        ];
+      };
+    };
+
+    users.users.root.openssh.authorizedKeys.keys = cfg.rootAuthorizedKeys;
+
+    environment.systemPackages = with pkgs; [
+      vim
+      git
+      curl
+      wget
+      openssl
+    ];
+  };
+}

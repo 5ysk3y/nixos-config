@@ -6,7 +6,7 @@
 # Host-specific detail lives in bootstrap/servers/<host>.sh, which may
 # define push_secrets() and preflight_check() functions that run before the
 # rebuild. The host is reached at the static address its config sets
-# (features.system.proxmoxLxcServer.address), as root. TARGET=root@<ip>
+# (features.servers.base.address), as root. TARGET=root@<ip>
 # overrides that, such as for a first deploy to the staging address.
 # ACTION=boot installs the new generation for the next boot without
 # switching to it, for a change that only works once the container has
@@ -104,7 +104,7 @@ REMOTE
 # shellcheck source=/dev/null
 source "$SERVER_SCRIPT"
 if [ -z "${TARGET:-}" ]; then
-  address="$(nix eval --raw ".#nixosConfigurations.${HOST}.config.features.system.proxmoxLxcServer.address")"
+  address="$(nix eval --raw ".#nixosConfigurations.${HOST}.config.features.servers.base.address")"
   TARGET="root@${address}"
 fi
 
@@ -159,7 +159,8 @@ nixos-rebuild "$ACTION" --flake ".#${HOST}" --target-host "$TARGET" "${EXTRA_REB
 # that differs is shown as a diff and written only on a yes, and the old
 # one is kept on the Proxmox host under /root/pve-firewall-backup.
 # PROXMOX=root@<ip> overrides the Proxmox host.
-vmid="$(nix eval --json ".#nixosConfigurations.${HOST}.config.features.system.proxmoxLxcServer.vmid")"
+# Only containers have the option: other hosts have no Proxmox firewall file
+vmid="$(nix eval --json ".#nixosConfigurations.${HOST}.config.features.servers" --apply 's: s.proxmox.vmid or null')"
 if [ "$vmid" = "null" ]; then
   echo "==> no vmid set for ${HOST}, so its Proxmox firewall file is left alone"
   exit 0
