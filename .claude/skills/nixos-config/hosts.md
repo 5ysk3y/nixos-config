@@ -107,6 +107,18 @@ fetch the private `nix-secrets` input.
   only one-level `*.home.arpa` names: `a.b.home.arpa` is refused.
 - All three keep `system.stateVersion = "25.05"` from the install image.
   Don't bump it.
+- Each one's Proxmox firewall file (`/etc/pve/firewall/<vmid>.fw`) is
+  generated from its config (`system.build.proxmoxFirewall`: `ipfilter`
+  on its address, plus its firewall rules) and written by
+  `bootstrap/deploy.sh` after a switch. It's a second layer the container
+  can't switch off. `cluster.fw`, `host.fw` and the non-NixOS guests'
+  files are still kept by hand.
+- To consider later: managing the Proxmox layer itself as code with
+  OpenTofu and the bpg/proxmox provider: containers, VLAN tags,
+  `cluster.fw` and every guest's firewall. That would cover creating a
+  container too, which is still done by hand from the lxc-staging image.
+  Decided on 2026-12-21 to generate only the NixOS guests' firewall files
+  for now.
 
 ## CI
 

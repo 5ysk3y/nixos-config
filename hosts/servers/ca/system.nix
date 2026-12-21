@@ -17,7 +17,10 @@ _: {
     zabbix-agent
   ];
 
-  features.system.proxmoxLxcServer.address = "192.168.10.230";
+  features.system.proxmoxLxcServer = {
+    address = "192.168.10.230";
+    vmid = 101;
+  };
 
   features.servers.stepCa = {
     dnsName = "ca.home.arpa";
