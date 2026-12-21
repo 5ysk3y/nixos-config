@@ -17,7 +17,7 @@
   #     --unprivileged 1 \
   #     --features nesting=1 \
   #     --net0 name=eth0,bridge=vmbr0,tag=20,firewall=1 \
-  #     --rootfs local-lvm:4 \
+  #     --rootfs local-lvm:8 \
   #     --cores <NUM> \
   #     --memory <NUM> \
   #     --swap <NUM>
