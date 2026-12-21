@@ -141,6 +141,25 @@ in
 
     system.build = { inherit proxmoxFirewall; };
 
+    # The containers have small disks, and a deploy after a nixpkgs update
+    # copies a whole new system (over 1 GiB) next to the running one. The
+    # desktops' weekly collection, which keeps a week of generations, can
+    # leave too little room for that. A server is rebuilt from git, so a
+    # rollback older than a few days is a deploy of an older commit.
+    nix = {
+      gc = {
+        dates = lib.mkForce "daily";
+        options = lib.mkForce "--delete-older-than 3d";
+      };
+      # Nix also collects unused paths by itself when free space drops
+      # below min-free, while building and while receiving paths from a
+      # deploy, until max-free is free again
+      settings = {
+        min-free = 1024 * 1024 * 1024;
+        max-free = 3 * 1024 * 1024 * 1024;
+      };
+    };
+
     services.resolved.enable = true;
 
     proxmoxLXC = {
