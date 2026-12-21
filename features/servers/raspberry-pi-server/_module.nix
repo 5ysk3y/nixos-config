@@ -1,0 +1,32 @@
+# The Raspberry Pi part of a server that boots from an SD card. The rest
+# (address, SSH, garbage collection) is features/servers/server-base.
+#
+# nixpkgs' own aarch64 SD image sets up the card: a firmware partition with
+# the Pi's boot files and U-Boot, which boots the generation that
+# extlinux.conf on the root partition names. It covers the 64-bit Pis (3,
+# 4, 400, 5, 500 and Compute Modules 4 and 5), with the mainline kernel.
+# Importing it in the host itself, not only in the image, keeps the
+# filesystems and boot loader the same after the first deploy.
+{ lib, modulesPath, ... }:
+{
+  imports = [
+    "${modulesPath}/installer/sd-card/sd-image-aarch64.nix"
+  ];
+
+  # The Pi 5's Ethernet would otherwise be named after its device tree
+  # path (end0), and the Pi 4's eth0. server-base configures eth0.
+  networking.usePredictableInterfaceNames = false;
+
+  # The image is written with dd or Raspberry Pi Imager, uncompressed
+  sdImage.compressImage = false;
+
+  # Each generation's kernel and initrd stay on the root partition's /boot;
+  # a few is enough to roll back with
+  boot.loader.generic-extlinux-compatible.configurationLimit = lib.mkDefault 5;
+
+  # A Pi has no clock that survives a power cut, and the service VLAN can't
+  # reach time servers on the internet, so it asks the router. By address,
+  # not name: a Pi that runs a DNSSEC resolver may need the right time
+  # before names resolve.
+  networking.timeServers = [ "192.168.1.1" ];
+}
