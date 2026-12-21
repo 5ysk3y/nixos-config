@@ -36,6 +36,7 @@ _: {
       # service hosts with an ACME client, let through by the router's
       # acme-clients-to-ca rule
       "192.168.20.5" # webServer
+      "192.168.20.7" # webstandby
       "192.168.20.165" # syncthing hub
       "192.168.20.9" # theVault
       # the step CLI on my machines
