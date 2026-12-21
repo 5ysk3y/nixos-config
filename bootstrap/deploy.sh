@@ -12,6 +12,9 @@
 # switching to it, for a change that only works once the container has
 # moved, such as a new address on another VLAN.
 #
+# After the rebuild, a host with a vmid gets its Proxmox firewall file
+# written from its config too (see the end of this script).
+#
 # `all` runs this script again for each bootstrap/servers/*.sh. One host
 # failing doesn't stop the rest, and the exit status says whether any
 # failed.
@@ -148,3 +151,79 @@ fi
 
 echo "==> building + ${ACTION} .#${HOST} on ${TARGET}"
 nixos-rebuild "$ACTION" --flake ".#${HOST}" --target-host "$TARGET" "${EXTRA_REBUILD_ARGS[@]}"
+
+# Then the container's Proxmox firewall file, generated from the same
+# config (features/servers/proxmox-lxc-server). It comes after the rebuild
+# because its ipfilter allows only the host's configured address: written
+# first, it would cut off a first deploy to the staging address. A file
+# that differs is shown as a diff and written only on a yes, and the old
+# one is kept on the Proxmox host under /root/pve-firewall-backup.
+# PROXMOX=root@<ip> overrides the Proxmox host.
+vmid="$(nix eval --json ".#nixosConfigurations.${HOST}.config.features.system.proxmoxLxcServer.vmid")"
+if [ "$vmid" = "null" ]; then
+  echo "==> no vmid set for ${HOST}, so its Proxmox firewall file is left alone"
+  exit 0
+fi
+PROXMOX="${PROXMOX:-root@192.168.10.10}"
+hostname="$(nix eval --raw ".#nixosConfigurations.${HOST}.config.networking.hostName")"
+fw_file="$(mktemp)"
+trap 'rm -f "$fw_file"' EXIT
+nix eval --raw ".#nixosConfigurations.${HOST}.config.system.build.proxmoxFirewall" > "$fw_file"
+
+echo "==> checking CT ${vmid}'s Proxmox firewall on ${PROXMOX}"
+read -r -d '' remote_diff <<'REMOTE' || true
+set -eu
+conf="/etc/pve/lxc/$vmid.conf"
+# Refuse a vmid that belongs to another container: a wrong number would
+# replace some other guest's rules
+ct_name=$(sed -n 's/^hostname: //p' "$conf" 2>/dev/null | head -n 1)
+if [ "$(printf '%s' "$ct_name" | tr 'A-Z' 'a-z')" != "$(printf '%s' "$hostname" | tr 'A-Z' 'a-z')" ]; then
+  echo "error: CT $vmid is '${ct_name:-missing}', not '$hostname'; left its firewall file alone" >&2
+  exit 2
+fi
+new=$(mktemp)
+cat > "$new"
+dest="/etc/pve/firewall/$vmid.fw"
+if [ -f "$dest" ] && cmp -s "$new" "$dest"; then rm -f "$new"; exit 0; fi
+old="$dest"
+[ -f "$dest" ] || old=/dev/null
+diff -u "$old" "$new" --label "$dest (now)" --label "$dest (from ${hostname}'s config)" || true
+echo "$new"
+exit 1
+REMOTE
+set +e
+# shellcheck disable=SC2029 # vmid/hostname are meant to expand here, %q-quoted
+diff_out="$(ssh "${SSH_OPTS[@]}" "$PROXMOX" "vmid=$(printf '%q' "$vmid"); hostname=$(printf '%q' "$hostname"); $remote_diff" < "$fw_file")"
+status=$?
+set -e
+case "$status" in
+  0)
+    echo "    unchanged"
+    exit 0
+    ;;
+  1) ;;
+  *) exit 1 ;;
+esac
+
+staged="$(printf '%s\n' "$diff_out" | tail -n 1)"
+printf '%s\n' "$diff_out" | sed '$d'
+printf 'Write this to CT %s'\''s Proxmox firewall? [y/N] ' "$vmid"
+answer=""
+read -r answer < /dev/tty || true
+read -r -d '' remote_write <<'REMOTE' || true
+set -eu
+dest="/etc/pve/firewall/$vmid.fw"
+if [ "$answer" != "y" ]; then rm -f "$staged"; exit 0; fi
+if [ -f "$dest" ]; then
+  mkdir -p -m 0700 /root/pve-firewall-backup
+  cp "$dest" "/root/pve-firewall-backup/$vmid.fw.$(date +%Y%m%d-%H%M%S)"
+fi
+cat "$staged" > "$dest"
+rm -f "$staged"
+echo "    wrote $dest"
+REMOTE
+# shellcheck disable=SC2029 # as above
+ssh "${SSH_OPTS[@]}" "$PROXMOX" "vmid=$(printf '%q' "$vmid"); staged=$(printf '%q' "$staged"); answer=$(printf '%q' "$answer"); $remote_write"
+if [ "$answer" != "y" ]; then
+  echo "    left unchanged: CT ${vmid}'s Proxmox firewall doesn't match ${HOST}'s config" >&2
+fi
