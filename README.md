@@ -60,7 +60,7 @@ Profiles group the features that a kind of machine shares. A feature only one ho
 |---|---|---|
 | `gibson` | `base`, `personal`, `desktop` | `common`, `personal`, `desktop` |
 | `macbook` | `base`, `personal`, `desktop` | `common`, `personal`, `darwin` |
-| `attic`, `theVault` | `base`, `lxc-server` | none (no Home Manager) |
+| `attic`, `ca`, `theVault`, `webStandby` | `base`, `lxc-server` | none (no Home Manager) |
 
 ---
 
