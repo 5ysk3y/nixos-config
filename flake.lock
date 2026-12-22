@@ -117,11 +117,11 @@
     "claude-desktop-pr": {
       "flake": false,
       "locked": {
-        "lastModified": 1797574100,
-        "narHash": "sha256-2JUE+8E0aGr1qy4vSc1WKd+QgDBNOGxf8JRZgBMGHbA=",
+        "lastModified": 1797885451,
+        "narHash": "sha256-iTKrq9lR2Rm6JRiZf4Er0Ar0su6ZfoivnE42l7te+Co=",
         "owner": "brudel",
         "repo": "nixpkgs",
-        "rev": "a62e67e29c63b2770063cc6aca13f598d969b576",
+        "rev": "a0d3dc113963c0e81b5203ec389067490b19ac09",
         "type": "github"
       },
       "original": {
