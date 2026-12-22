@@ -128,6 +128,11 @@ fetch the private `nix-secrets` input.
   container too, which is still done by hand from the lxc-staging image.
   Decided on 2026-12-21 to generate only the NixOS guests' firewall files
   for now.
+- What every server shares (static address on eth0, SSH for the deploy
+  hosts, garbage collection for small disks) is
+  `features/servers/server-base`, set with `features.servers.base.*`.
+  `proxmox-lxc-server` adds the container parts (`vmid`, the Proxmox
+  firewall file).
 
 ## CI
 

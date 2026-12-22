@@ -17,9 +17,9 @@ _: {
     zabbix-agent
   ];
 
-  features.system.proxmoxLxcServer = {
-    address = "192.168.10.230";
-    vmid = 101;
+  features.servers = {
+    base.address = "192.168.10.230";
+    proxmox.vmid = 101;
   };
 
   features.servers.stepCa = {
