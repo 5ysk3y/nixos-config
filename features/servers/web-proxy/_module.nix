@@ -265,8 +265,13 @@ in
       defaults = {
         server = "https://ca.home.arpa/acme/acme/directory";
         keyType = "ec256";
-        validMinDays = 30;
       };
+      # Set on each certificate, as nixpkgs doesn't pass this one on from
+      # defaults: without it, renewal waits until 20 days are left, which is
+      # when Zabbix starts to warn
+      certs = lib.mapAttrs (_: _: { validMinDays = 30; }) (
+        lib.filterAttrs (_: host: host.enableACME) config.services.nginx.virtualHosts
+      );
     };
 
     features.system.firewallAllowlist = {
