@@ -33,4 +33,15 @@
   # not name: a Pi that runs a DNSSEC resolver may need the right time
   # before names resolve.
   networking.timeServers = [ "192.168.1.1" ];
+
+  # The Pi 5's temperature sensor and fan. It only applies to the Pi 5's
+  # own device tree files, so other models ignore it. Remove it once the
+  # mainline kernel describes them itself.
+  hardware.deviceTree.overlays = [
+    {
+      name = "pi5-fan";
+      filter = "rpi-5-b.dtb";
+      dtsFile = ./pi5-fan.dts;
+    }
+  ];
 }
