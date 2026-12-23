@@ -18,9 +18,14 @@ let
     let
       fw = config.networking.firewall;
       sources = list: lib.concatStringsSep "," (lib.unique list);
-      allowlistRules = lib.mapAttrsToList (
-        port: from: "IN ACCEPT -source ${sources from} -p tcp -dport ${port} -log nolog"
-      ) config.features.system.firewallAllowlist;
+      allowlist =
+        proto:
+        lib.mapAttrsToList (
+          port: from: "IN ACCEPT -source ${sources from} -p ${proto} -dport ${port} -log nolog"
+        );
+      allowlistRules =
+        allowlist "tcp" config.features.system.firewallAllowlist
+        ++ allowlist "udp" config.features.system.firewallAllowlistUDP;
       openRules =
         map (port: "IN ACCEPT -p tcp -dport ${toString port} -log nolog # open to all") fw.allowedTCPPorts
         ++ map (

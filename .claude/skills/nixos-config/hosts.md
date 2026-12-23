@@ -11,6 +11,7 @@ example `.#nixosConfigurations.thevault`.
 | `thevault` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
 | `ca` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
 | `webstandby` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
+| `webserver` | `nixos-minimal` | aarch64-linux | base, pi-server / none |
 
 A `nixos-minimal` host gets neither sops-nix nor Home Manager.
 
@@ -107,13 +108,12 @@ fetch the private `nix-secrets` input.
   certificates are in `hosts/servers/ca/pki/`. The CA's policy allows
   only one-level `*.home.arpa` names: `a.b.home.arpa` is refused.
 - `webstandby` is the standby reverse proxy behind haproxy on the router,
-  which prefers webServer (a Pi, not yet in this flake). The sites live
-  in `features/servers/web-proxy`, written so webServer's replacement can
-  take the same feature. Each proxy orders its own certificates by
-  HTTP-01, and since haproxy sends the CA's check to whichever proxy is
-  up, a proxy without the token fetches it from its peer on 8081. haproxy
-  can reach the proxies on 8080 and 8443 with the PROXY protocol; 80 and
-  443 stay plain for theMonitor and direct tests.
+  which prefers `webserver` (a Pi, see below). The sites live in
+  `features/servers/web-proxy`, which both take. Each proxy orders its
+  own certificates by HTTP-01, and since haproxy sends the CA's check to
+  whichever proxy is up, a proxy without the token fetches it from its
+  peer on 8081. haproxy can reach the proxies on 8080 and 8443 with the
+  PROXY protocol; 80 and 443 stay plain for theMonitor and direct tests.
 - All four keep `system.stateVersion = "25.05"` from the install image.
   Don't bump it.
 - Each one's Proxmox firewall file (`/etc/pve/firewall/<vmid>.fw`) is
@@ -136,11 +136,18 @@ fetch the private `nix-secrets` input.
 
 ## Raspberry Pi servers
 
-None deployed yet: the Pi 5 replacing webServer will be the first. They
-use the `pi-server` profile (`features/servers/raspberry-pi-server`),
-which boots from an SD card through nixpkgs' own aarch64 SD image, with
-the mainline kernel and U-Boot. Pinned nixpkgs needs to be newer than
-26.05 for the Pi 5's boot files. That covers the 64-bit Pis (3, 4, 5 and
+`webserver` (Pi 5, 1 GB) is the primary reverse proxy, replacing a Pi 2B, and
+one of AdGuard's two DNS resolvers (`features/servers/unbound-resolver`).
+The other resolver is a non-NixOS container that could take the same
+feature later. It stays off Proxmox so sites and DNS survive an outage
+there. unbound doesn't know `home.arpa`, so the host itself must keep
+using AdGuard for DNS, or it can't find the CA.
+
+Pi servers use the `pi-server` profile
+(`features/servers/raspberry-pi-server`), which boots from an SD card
+through nixpkgs' own aarch64 SD image, with the mainline
+kernel and U-Boot. Pinned nixpkgs needs to be newer than 26.05 for the
+Pi 5's boot files. That covers the 64-bit Pis (3, 4, 5 and
 their variants), not the 32-bit 2B or Zero.
 
 - A new Pi starts from `hosts/images/pi-staging` at 192.168.20.150, the
@@ -152,9 +159,10 @@ their variants), not the 32-bit 2B or Zero.
 - A Pi's clock doesn't survive a power cut, and the service VLAN can't
   reach time servers on the internet, so Pis take the time from the
   router. With a wrong clock, unbound's DNSSEC and ACME both fail.
-- Not yet checked on hardware: the Pi 5's Ethernet (on its RP1 chip)
-  with the mainline kernel. If it doesn't work, the fallback is the
-  nvmd/nixos-raspberrypi flake, which uses the Raspberry Pi kernel.
+- The Pi 5's Ethernet (on its RP1 chip) works with the mainline kernel:
+  pi-staging answered on the network on 2026-12-23. If a later kernel
+  breaks it, the fallback is the nvmd/nixos-raspberrypi flake, which uses
+  the Raspberry Pi kernel.
 
 ## CI
 

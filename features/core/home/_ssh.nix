@@ -34,7 +34,7 @@ _: {
         Port = 2224;
       };
 
-      "webServer.home.arpa".User = "administrator";
+      "webServer.home.arpa".User = "root";
     };
   };
 }

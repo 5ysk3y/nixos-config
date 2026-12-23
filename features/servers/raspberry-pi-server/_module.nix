@@ -24,6 +24,10 @@
   # a few is enough to roll back with
   boot.loader.generic-extlinux-compatible.configurationLimit = lib.mkDefault 5;
 
+  # Compressed swap in memory: the smallest Pis have 1 GB, and swapping to
+  # the SD card would wear it out
+  zramSwap.enable = true;
+
   # A Pi has no clock that survives a power cut, and the service VLAN can't
   # reach time servers on the internet, so it asks the router. By address,
   # not name: a Pi that runs a DNSSEC resolver may need the right time
