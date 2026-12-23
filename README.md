@@ -21,6 +21,7 @@ The repo is public as a rebuild reference for myself, and in case anything here 
 | `attic` | NixOS | x86_64-linux | Server | Attic Cache under Proxmox PCT |
 | `ca` | NixOS | x86_64-linux | Server | Step-CA under Proxmox PCT |
 | `theVault` | NixOS | x86_64-linux | Server | Vaultwarden under Proxmox PCT |
+| `webServer` | NixOS | aarch64-linux | Server | NGINX and Unbound on a Raspberry Pi 5 |
 | `webStandby` | NixOS | x86_64-linux | Server | NGINX under Proxmox PCT |
 
 ---
@@ -61,6 +62,7 @@ Profiles group the features that a kind of machine shares. A feature only one ho
 | `gibson` | `base`, `personal`, `desktop` | `common`, `personal`, `desktop` |
 | `macbook` | `base`, `personal`, `desktop` | `common`, `personal`, `darwin` |
 | `attic`, `ca`, `theVault`, `webStandby` | `base`, `lxc-server` | none (no Home Manager) |
+| `webServer` | `base`, `pi-server` | none (no Home Manager) |
 
 ---
 
