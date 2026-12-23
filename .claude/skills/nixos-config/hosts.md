@@ -156,6 +156,10 @@ their variants), not the 32-bit 2B or Zero.
   (emulated through `boot.binfmt.emulatedSystems`).
 - NixOS never updates the Pi's bootloader EEPROM: use Raspberry Pi
   Imager's bootloader image for that.
+- The mainline kernel (as of 7.3) doesn't describe the Pi 5's temperature
+  sensor or fan, so `raspberry-pi-server` adds them with a device tree
+  overlay (`pi5-fan.dts`): the fan comes on at 60C and stops at 50C. It's
+  on or off only, as the Pi 5's PWM has no mainline driver.
 - A Pi's clock doesn't survive a power cut, and the service VLAN can't
   reach time servers on the internet, so Pis take the time from the
   router. With a wrong clock, unbound's DNSSEC and ACME both fail.

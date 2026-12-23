@@ -1,0 +1,67 @@
+/*
+ * The Raspberry Pi 5's temperature sensor and fan, which the mainline
+ * kernel has drivers for but doesn't describe for this board (as of 7.3).
+ *
+ * The sensor is copied from Raspberry Pi's own kernel tree. That tree sets
+ * the fan's speed by PWM, which mainline has no driver for on the Pi 5, so
+ * here its control pin (GPIO 45 on the RP1 chip, active low) switches it
+ * fully on at 60C and off again at 50C.
+ */
+/dts-v1/;
+/plugin/;
+
+/ {
+	/* the first Pi 5s, and the later D0 revision of the chip */
+	compatible = "raspberrypi,5-model-b", "raspberrypi,5-model-b-d0";
+};
+
+&soc {
+	avs-monitor@7d542000 {
+		compatible = "brcm,bcm2711-avs-monitor", "syscon", "simple-mfd";
+		reg = <0x7d542000 0xf00>;
+
+		pi5_thermal: thermal {
+			compatible = "brcm,bcm2711-thermal";
+			#thermal-sensor-cells = <0>;
+		};
+	};
+};
+
+&{/} {
+	pi5_fan: gpio-fan {
+		compatible = "gpio-fan";
+		gpios = <&rp1_gpio 45 1>; /* 1: active low */
+		gpio-fan,speed-map = <0 0>, <8000 1>;
+		#cooling-cells = <2>;
+	};
+
+	thermal-zones {
+		cpu-thermal {
+			polling-delay-passive = <1000>;
+			polling-delay = <1000>;
+			coefficients = <(-550) 450000>;
+			thermal-sensors = <&pi5_thermal>;
+
+			trips {
+				pi5_fan_on: fan-on {
+					temperature = <60000>;
+					hysteresis = <10000>;
+					type = "active";
+				};
+
+				cpu-crit {
+					temperature = <110000>;
+					hysteresis = <0>;
+					type = "critical";
+				};
+			};
+
+			cooling-maps {
+				fan {
+					trip = <&pi5_fan_on>;
+					cooling-device = <&pi5_fan 1 1>;
+				};
+			};
+		};
+	};
+};
