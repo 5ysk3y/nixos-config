@@ -21,6 +21,10 @@
     inputs.self.modules.nixos.steelseries
   ];
 
+  # Builds for the aarch64 servers (the Raspberry Pis) under emulation.
+  # Slow, but nearly everything comes ready-built from the binary cache.
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
   networking = {
     useDHCP = false;
     dhcpcd.enable = false;

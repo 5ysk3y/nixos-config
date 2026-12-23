@@ -132,7 +132,29 @@ fetch the private `nix-secrets` input.
   hosts, garbage collection for small disks) is
   `features/servers/server-base`, set with `features.servers.base.*`.
   `proxmox-lxc-server` adds the container parts (`vmid`, the Proxmox
-  firewall file).
+  firewall file), and `raspberry-pi-server` the Pi parts.
+
+## Raspberry Pi servers
+
+None deployed yet: the Pi 5 replacing webServer will be the first. They
+use the `pi-server` profile (`features/servers/raspberry-pi-server`),
+which boots from an SD card through nixpkgs' own aarch64 SD image, with
+the mainline kernel and U-Boot. Pinned nixpkgs needs to be newer than
+26.05 for the Pi 5's boot files. That covers the 64-bit Pis (3, 4, 5 and
+their variants), not the 32-bit 2B or Zero.
+
+- A new Pi starts from `hosts/images/pi-staging` at 192.168.20.150, the
+  same staging address as lxc-staging, and takes its first deploy there.
+- Build aarch64 on the MacBook's linux-builder (native) or on gibson
+  (emulated through `boot.binfmt.emulatedSystems`).
+- NixOS never updates the Pi's bootloader EEPROM: use Raspberry Pi
+  Imager's bootloader image for that.
+- A Pi's clock doesn't survive a power cut, and the service VLAN can't
+  reach time servers on the internet, so Pis take the time from the
+  router. With a wrong clock, unbound's DNSSEC and ACME both fail.
+- Not yet checked on hardware: the Pi 5's Ethernet (on its RP1 chip)
+  with the mainline kernel. If it doesn't work, the fallback is the
+  nvmd/nixos-raspberrypi flake, which uses the Raspberry Pi kernel.
 
 ## CI
 
