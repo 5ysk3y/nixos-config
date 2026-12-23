@@ -34,6 +34,21 @@
   # before names resolve.
   networking.timeServers = [ "192.168.1.1" ];
 
+  # The Pi 5's Ethernet (macb) stops sending for 5 seconds or more at
+  # random, logged as "transmit queue 0 timed out". Large frames that the
+  # hardware splits up (TSO) set it off, so split them in the kernel. It
+  # matches the driver, so other models keep their offloads. Remove it once
+  # the kernel has "net: macb: restart the transmitter from every TX poll"
+  # (https://github.com/raspberrypi/linux/issues/7661).
+  systemd.network.links."10-macb-offloads" = {
+    matchConfig.Driver = "macb";
+    linkConfig = {
+      TCPSegmentationOffload = false;
+      GenericSegmentationOffload = false;
+      ScatterGather = false;
+    };
+  };
+
   # The Pi 5's temperature sensor and fan. It only applies to the Pi 5's
   # own device tree files, so other models ignore it. Remove it once the
   # mainline kernel describes them itself.
