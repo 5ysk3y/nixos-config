@@ -62,7 +62,8 @@ let
               value
           ) (e.overlay final prev);
     in
-    map gate tracked;
+    # A tracking-only entry has no overlay to apply
+    map gate (builtins.filter (e: !(e.meta.trackingOnly or false)) tracked);
 
   # Applies an overlay-entries.nix: its permanent overlay, then every tracked
   # one, in order. Shared through infraLib with the features that own

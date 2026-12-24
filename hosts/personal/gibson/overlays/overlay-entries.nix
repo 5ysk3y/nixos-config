@@ -8,6 +8,10 @@
 #                        flake-parts/exports/overlay-audits.nix and checked
 #                        by both the pre-commit hook and the weekly CI audit
 #
+# To track a temporary workaround that isn't an overlay, leave `overlay` out
+# and set `meta.trackingOnly = true`, with `notes` saying what to remove. See
+# features/servers/raspberry-pi-server/_overlay-entries.nix.
+#
 # A `nixpkgs-version` entry stops applying by itself once the locked nixpkgs
 # reaches its threshold, and warns until it's removed. That way the weekly
 # flake.lock bump that ships the fix doesn't fail on the override. An exempt

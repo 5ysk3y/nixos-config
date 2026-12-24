@@ -167,6 +167,16 @@ their variants), not the 32-bit 2B or Zero.
   pi-staging answered on the network on 2026-12-23. If a later kernel
   breaks it, the fallback is the nvmd/nixos-raspberrypi flake, which uses
   the Raspberry Pi kernel.
+- That Ethernet's driver (`macb`) can stop sending for 5 seconds or more
+  while the link stays up. On 2026-12-23 it showed as short haproxy
+  `Layer4 timeout` alerts for webserver, with nothing in nginx's log, as
+  `/health` requests aren't logged. The sign is `transmit queue 0 timed
+  out` in `journalctl -k`. Large TSO frames set it off, so
+  `raspberry-pi-server` turns off TSO, GSO and scatter-gather, tracked in
+  its `_overlay-entries.nix`. Udev applies that at boot, so reboot after
+  the first deploy that has it. If the stalls continue with the offloads
+  off, the next step is patching the kernel with the macb fixes from
+  raspberrypi/linux's rpi-6.18.y branch.
 
 ## CI
 
@@ -183,5 +193,6 @@ their variants), not the 32-bit 2B or Zero.
   release, and rebuilds that PR from main whenever main's flake.lock
   changes while it's open. Resolve a conflicted flake.lock by redoing the
   bump on main, never by hand.
-- `audit-overlays.yaml` checks whether temporary overlays are still
-  needed, on pull requests that change flake.lock.
+- `audit-overlays.yaml` checks whether temporary overlays, and other
+  workarounds tracked with `trackingOnly`, are still needed, on pull
+  requests that change flake.lock.

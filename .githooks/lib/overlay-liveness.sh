@@ -59,6 +59,12 @@ check_entry_liveness() {
   local entry default_ns eval_hosts_json eval_attr
 
   entry=$(echo "$audit_json" | jq -c --arg h "$host_key" --arg id "$id" '.[$h][$id]')
+
+  # A tracking-only entry has no override to evaluate
+  if [ "$(echo "$entry" | jq -r '.trackingOnly')" = "true" ]; then
+    return 0
+  fi
+
   default_ns=$(resolve_config_namespace "$host_key")
 
   eval_hosts_json=$(echo "$entry" | jq -c '.evalHosts // empty')

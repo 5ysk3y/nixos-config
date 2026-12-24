@@ -56,6 +56,14 @@ let
         lib.assertMsg ((e.exempt or false) || (e ? meta))
           "overlayAudits: ${hostKey} / ${e.id or "<unknown>"} has neither 'exempt = true' nor 'meta' — every tracked overlay entry must declare one or the other";
 
+      # meta.trackingOnly marks a workaround that isn't an overlay, so it
+      # must match whether the entry has one: an overlay left out by mistake
+      # shouldn't pass as tracking-only, or skip the liveness check.
+      checkOverlay =
+        e:
+        lib.assertMsg ((e ? overlay) != (e.meta.trackingOnly or false))
+          "overlayAudits: ${hostKey} / ${e.id or "<unknown>"} must have either an 'overlay' or 'meta.trackingOnly = true', and not both";
+
       # `coupledTo` makes an exempt entry retire with another entry in the
       # same list (see gateTracked in flake-parts/hosts/registry.nix), so it
       # must name one that carries meta.
@@ -68,6 +76,7 @@ let
             "overlayAudits: ${hostKey} / ${e.id or "<unknown>"} has coupledTo = \"${e.coupledTo}\", but only an exempt entry may set it, and it must name an entry with meta in the same list";
     in
     assert lib.all checkEntry tracked;
+    assert lib.all checkOverlay tracked;
     assert lib.all checkCoupling tracked;
     tracked;
 
@@ -130,6 +139,17 @@ in
                 "nixpkgs-pr"
               ];
               description = "Detection strategy for overlay obsolescence.";
+            };
+
+            trackingOnly = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = ''
+                Whether the entry tracks a workaround set somewhere else, such as
+                in a feature's module, rather than an overlay. It has no
+                `overlay`, and the liveness check skips it. `notes` should say
+                what to remove.
+              '';
             };
 
             description = lib.mkOption {
