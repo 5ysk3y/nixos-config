@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# After a `git pull` on main, offers to deploy the servers if the pull
+# changes any of them, such as the weekly flake.lock update. It compares each
+# server's system before and after, so a pull that only affects the desktops
+# doesn't ask. Never fails the pull, which has already happened by now.
+#
+# Answering no leaves the servers as they are. `bootstrap/deploy.sh all`
+# catches up on everything skipped, whenever it's next run.
+set -uo pipefail
+
+[ "$(git symbolic-ref --quiet --short HEAD)" = main ] || exit 0
+old="$(git rev-parse --quiet --verify ORIG_HEAD)" || exit 0
+new="$(git rev-parse HEAD)"
+root="$(git rev-parse --show-toplevel)"
+
+# Nobody to ask, such as a pull from a script or an editor
+[ -t 2 ] || exit 0
+if ! { : < /dev/tty; } 2> /dev/null; then exit 0; fi
+
+# Skip the evaluation below when nothing a server is built from changed
+git diff --quiet "$old" "$new" -- \
+  flake.lock flake.nix flake-parts features profiles hosts/servers pkgs && exit 0
+
+# Git sets GIT_DIR and others for hooks, which would point the git commands
+# that nix and deploy.sh run at the wrong place
+# shellcheck disable=SC2046 # one variable name per word
+unset $(git rev-parse --local-env-vars)
+cd "$root" || exit 0
+
+names=""
+for f in bootstrap/servers/*.sh; do
+  names="$names \"$(basename "$f" .sh)\""
+done
+
+# "<server> <system>" lines for one commit
+systems() {
+  nix eval --raw "git+file://$root?rev=$1#nixosConfigurations" --apply "
+    c: builtins.concatStringsSep \"\" (map
+      (n: \"\${n} \${c.\${n}.config.system.build.toplevel.drvPath}\n\")
+      (builtins.filter (n: c ? \${n}) [ $names ]))"
+}
+# A secret can change without changing any server's system
+secrets_rev() { git show "$1:flake.lock" | jq -r '.nodes."nix-secrets".locked.rev'; }
+
+echo "Checking whether this changes any servers ..." >&2
+if ! before="$(systems "$old" 2> /dev/null)" || ! after="$(systems "$new" 2> /dev/null)"; then
+  echo "Couldn't compare the servers. To deploy them: bootstrap/deploy.sh all" >&2
+  exit 0
+fi
+changed="$(comm -13 <(sort <<< "$before") <(sort <<< "$after") | cut -d ' ' -f 1 | paste -s -d ' ' -)"
+if [ "$(secrets_rev "$old")" != "$(secrets_rev "$new")" ]; then
+  changed="${changed:+$changed, }nix-secrets"
+fi
+if [ -z "$changed" ]; then
+  echo "No servers changed." >&2
+  exit 0
+fi
+
+echo "Changed: $changed" >&2
+printf 'Deploy all the servers now? [y/N] ' >&2
+answer=""
+read -r answer < /dev/tty || true
+case "$answer" in
+  y | Y) bootstrap/deploy.sh all < /dev/tty ;;
+  *) echo "Not deployed. To do it later: bootstrap/deploy.sh all" >&2 ;;
+esac
+exit 0

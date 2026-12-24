@@ -15,9 +15,13 @@
 # After the rebuild, a host with a vmid gets its Proxmox firewall file
 # written from its config too (see the end of this script).
 #
-# `all` runs this script again for each bootstrap/servers/*.sh. One host
-# failing doesn't stop the rest, and the exit status says whether any
-# failed.
+# `all` runs this script again for each bootstrap/servers/*.sh. webstandby
+# goes first, and if it fails nothing else is deployed. After that, one host
+# failing doesn't stop the rest, and the exit status says whether any failed.
+#
+# It refuses a commit that doesn't have everything on GitHub's main, as that
+# would undo changes a server already runs. ALLOW_BEHIND=1 skips the check,
+# to go back to an earlier commit or to deploy while GitHub is down.
 set -euo pipefail
 
 HOST="${1:?usage: bootstrap/deploy.sh <host>|all}"
@@ -32,13 +36,75 @@ case "$ACTION" in
     ;;
 esac
 
+if [ "$HOST" != "all" ] && [ ! -f "$SCRIPT_DIR/servers/$HOST.sh" ]; then
+  echo "error: no bootstrap/servers/$HOST.sh for host '$HOST'" >&2
+  exit 1
+fi
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "error: working tree is dirty — commit first. A switch built from an" >&2
+  echo "       uncommitted tree can't be reproduced from git history alone." >&2
+  exit 1
+fi
+
+if [ "${ALLOW_BEHIND:-}" != 1 ]; then
+  # Over HTTPS, as the repo is public and SSH would need the YubiKey
+  main_url="$(git remote get-url origin | sed 's|^git@github\.com:|https://github.com/|')"
+  if ! git fetch --quiet "$main_url" main; then
+    echo "error: couldn't fetch main to compare with; ALLOW_BEHIND=1 skips this" >&2
+    exit 1
+  fi
+  if ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
+    echo "error: this commit is missing changes that are on main:" >&2
+    git log --oneline HEAD..FETCH_HEAD >&2
+    echo "       Pull or rebase first, or set ALLOW_BEHIND=1 to deploy it anyway." >&2
+    exit 1
+  fi
+fi
+
+# One SSH connection per server, shared by every step of a deploy, so the
+# YubiKey is asked once for each. `all` shares them between hosts too, which
+# matters for Proxmox. They're closed when the script that made them exits.
+# In /tmp because macOS's own temp path is too long for a socket.
+fw_file=""
+own_ssh_dir=""
+cleanup() {
+  local socket
+  if [ -n "$fw_file" ]; then rm -f "$fw_file"; fi
+  if [ -n "$own_ssh_dir" ]; then
+    for socket in "$own_ssh_dir"/*; do
+      if [ -S "$socket" ]; then
+        ssh -o ControlPath="$socket" -O exit unused 2>/dev/null || true
+      fi
+    done
+    rm -rf "$own_ssh_dir"
+  fi
+}
+trap cleanup EXIT
+if [ -z "${DEPLOY_SSH_DIR:-}" ]; then
+  own_ssh_dir="$(mktemp -d /tmp/deploy-ssh.XXXXXX)"
+  export DEPLOY_SSH_DIR="$own_ssh_dir"
+fi
+
 if [ "$HOST" = "all" ]; then
-  FAILED=()
+  # The standby proxy: if an update breaks it, webserver still has the sites
+  FIRST=webstandby
+  NAMES=("$FIRST")
   for server_script in "$SCRIPT_DIR"/servers/*.sh; do
     name="$(basename "$server_script" .sh)"
+    if [ "$name" != "$FIRST" ]; then NAMES+=("$name"); fi
+  done
+
+  FAILED=()
+  for name in "${NAMES[@]}"; do
     echo "=== deploying $name ==="
-    # TARGET names one host, so every host here uses its own address
-    if ! TARGET="" "$0" "$name"; then
+    # TARGET names one host, so every host here uses its own address. main
+    # was checked above.
+    if ! TARGET="" ALLOW_BEHIND=1 "$0" "$name"; then
+      if [ "$name" = "$FIRST" ]; then
+        echo "error: $name failed, so nothing else was deployed" >&2
+        exit 1
+      fi
       echo "!!! $name failed, continuing with the rest" >&2
       FAILED+=("$name")
     fi
@@ -52,17 +118,6 @@ if [ "$HOST" = "all" ]; then
 fi
 
 SERVER_SCRIPT="$SCRIPT_DIR/servers/$HOST.sh"
-
-if [ ! -f "$SERVER_SCRIPT" ]; then
-  echo "error: no bootstrap/servers/$HOST.sh for host '$HOST'" >&2
-  exit 1
-fi
-
-if [ -n "$(git status --porcelain)" ]; then
-  echo "error: working tree is dirty — commit first. A switch built from an" >&2
-  echo "       uncommitted tree can't be reproduced from git history alone." >&2
-  exit 1
-fi
 
 # For push_secrets(): write stdin to <dest> on $TARGET as a root-only file,
 # creating its directory if needed. If the content changed and <unit> is
@@ -110,7 +165,7 @@ fi
 
 # SSH authenticates with the YubiKey through gpg-agent: root's
 # authorized_keys on the servers holds both YubiKeys' keys
-# (features/core/ssh-keys). Expect a PIN prompt or a touch per connection.
+# (features/core/ssh-keys). Expect a PIN prompt or a touch per server.
 # DEPLOY_KEY=<file> uses a key file instead, with -i so the file never
 # reaches gpg-agent (which would import it and ask for a passphrase to
 # store it under).
@@ -127,6 +182,9 @@ if [ -z "${NIX_SSHOPTS:-}" ]; then
     exit 1
   fi
 fi
+# nixos-rebuild puts its own connection options after these, and ssh uses
+# the first it's given
+NIX_SSHOPTS="$NIX_SSHOPTS -o ControlMaster=auto -o ControlPath=$DEPLOY_SSH_DIR/%C -o ControlPersist=30m"
 # shellcheck disable=SC2206
 SSH_OPTS=($NIX_SSHOPTS)
 
@@ -168,7 +226,6 @@ fi
 PROXMOX="${PROXMOX:-root@192.168.10.10}"
 hostname="$(nix eval --raw ".#nixosConfigurations.${HOST}.config.networking.hostName")"
 fw_file="$(mktemp)"
-trap 'rm -f "$fw_file"' EXIT
 nix eval --raw ".#nixosConfigurations.${HOST}.config.system.build.proxmoxFirewall" > "$fw_file"
 
 echo "==> checking CT ${vmid}'s Proxmox firewall on ${PROXMOX}"
