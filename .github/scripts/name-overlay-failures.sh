@@ -81,10 +81,11 @@ mapfile -t failures < <(awk '
 
 # Tracked entries that apply to this host: group, id, evalAttr, strategy,
 # description, notes. evalHosts defaults to the entry's own group, as in
-# the liveness check.
+# the liveness check. Tracking-only entries have no package to match.
 audit_json=$(nix eval --json .#overlayAudits)
 mapfile -t entries < <(jq -r --arg h "$host" '
   to_entries[] | .key as $g | .value | to_entries[]
+  | select(.value.trackingOnly | not)
   | select((.value.evalHosts // [$g]) | index($h))
   | [$g, .key, (.value.evalAttr // .key), .value.strategy,
      .value.description, (.value.notes // "")] | @tsv

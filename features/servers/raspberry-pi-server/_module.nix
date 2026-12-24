@@ -37,9 +37,8 @@
   # The Pi 5's Ethernet (macb) stops sending for 5 seconds or more at
   # random, logged as "transmit queue 0 timed out". Large frames that the
   # hardware splits up (TSO) set it off, so split them in the kernel. It
-  # matches the driver, so other models keep their offloads. Remove it once
-  # the kernel has "net: macb: restart the transmitter from every TX poll"
-  # (https://github.com/raspberrypi/linux/issues/7661).
+  # matches the driver, so other models keep their offloads. Tracked in
+  # ./_overlay-entries.nix, which says when to remove it.
   systemd.network.links."10-macb-offloads" = {
     matchConfig.Driver = "macb";
     linkConfig = {

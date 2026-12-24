@@ -55,7 +55,9 @@ For what each host is and the problems each has had, read
   entry with audit metadata (`strategy`, `evalAttr`, `systems`,
   `evalHosts`, `trackingPRs`, `notes`). Read
   `hosts/personal/gibson/overlays/overlay-entries.nix` for the convention
-  before adding one.
+  before adding one. A temporary workaround that isn't an overlay, such as
+  a setting in a feature's module, is tracked the same way with
+  `trackingOnly = true` and no `overlay`.
 - Secrets come from sops-nix and the private `nix-secrets` input. Never
   read, print or add secret values.
 
