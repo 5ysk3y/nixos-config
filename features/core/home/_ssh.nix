@@ -18,6 +18,11 @@ _: {
         "sntrup761x25519-sha512@openssh.com"
       ];
 
+      # Kitty and Ghostty set their own TERM, which most servers have no
+      # terminfo entry for, so clear and Ctrl+L fail there. Every server
+      # knows this one.
+      "*".SetEnv.TERM = "xterm-256color";
+
       "github.com".User = "git";
 
       "mediaServer.home.arpa".User = "mediaRickie";
