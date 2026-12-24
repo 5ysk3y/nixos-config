@@ -23,7 +23,7 @@ For what each host is and the problems each has had, read
 | `features/<area>/<name>/` | One feature, published by name |
 | `profiles/{system,home}/*.nix` | Named groups of features per kind of machine |
 | `pkgs/` | Custom packages, such as `nvd-summary` and `nix-build-system` |
-| `.githooks/` | pre-commit, commit-msg and pre-push hooks, with checks in `lib/` |
+| `.githooks/` | pre-commit, commit-msg and pre-push hooks, with checks in `lib/`, and post-merge, which offers to deploy the servers a pull changes |
 | `.github/` | github CI workflows, actions and scripts, depedabot/gitleaks config and a gitmessage template |
 
 ## Rules the checks enforce
