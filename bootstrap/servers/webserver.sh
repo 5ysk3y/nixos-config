@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Host-specific config for bootstrap/deploy.sh webserver, which sources
-# this file. webserver has no secrets, so there's no push_secrets().
+# this file.
 #
 # A new Pi starts from the pi-staging image at 192.168.20.150, and its
 # config moves it to 192.168.20.5, which the old Pi 2B holds. So power the
@@ -19,4 +19,15 @@ preflight_check() {
     echo "error: 192.168.20.5 still answers; power off the old webServer first" >&2
     exit 1
   fi
+}
+
+push_secrets() {
+  SECRETS_PATH="$(nix eval --impure --raw --expr '(builtins.getFlake (toString ./.)).inputs.nix-secrets.outPath')"
+  # Read by restic at each run, so nothing to restart
+  sops --decrypt "$SECRETS_PATH/secrets/webserver/restic.password" \
+    | push_secret /var/lib/webserver-secrets/restic-password
+  sops --decrypt "$SECRETS_PATH/secrets/webserver/restic-rest-credentials" \
+    | push_secret /var/lib/webserver-secrets/restic-rest-credentials
+  sops --decrypt "$SECRETS_PATH/secrets/webserver/ups.password" \
+    | push_secret /var/lib/ups-client-secrets/password upsmon.service
 }
