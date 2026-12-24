@@ -141,7 +141,10 @@ one of AdGuard's two DNS resolvers (`features/servers/unbound-resolver`).
 The other resolver is a non-NixOS container that could take the same
 feature later. It stays off Proxmox so sites and DNS survive an outage
 there. unbound doesn't know `home.arpa`, so the host itself must keep
-using AdGuard for DNS, or it can't find the CA.
+using AdGuard for DNS, or it can't find the CA. It isn't a Proxmox
+guest, so PBS doesn't back it up: restic does, to the old Pi's repository
+on backupServer. `ups-client` shuts it down when nexus says the UPS is
+running out. `bootstrap/servers/webserver.sh` delivers both passwords.
 
 Pi servers use the `pi-server` profile
 (`features/servers/raspberry-pi-server`), which boots from an SD card
