@@ -17,7 +17,10 @@ _: {
   ];
 
   features.servers = {
-    base.address = "192.168.20.9";
+    base = {
+      address = "192.168.20.9";
+      hasSecrets = true;
+    };
     proxmox.vmid = 113;
   };
 

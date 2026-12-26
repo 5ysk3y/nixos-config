@@ -21,7 +21,10 @@ _: {
   ];
 
   features.servers = {
-    base.address = "192.168.20.5";
+    base = {
+      address = "192.168.20.5";
+      hasSecrets = true;
+    };
     # the Pi 5's four cores
     unboundResolver.threads = 4;
     # webstandby
