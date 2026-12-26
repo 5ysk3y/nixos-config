@@ -131,6 +131,11 @@ fetch the private `nix-secrets` input.
 - What every server shares (static address on eth0, SSH for the deploy
   hosts, garbage collection for small disks) is
   `features/servers/server-base`, set with `features.servers.base.*`.
+  Each server also reports the system it's running on port 9180, to the
+  deploy hosts only, and `.githooks/post-merge` compares that with what
+  main builds. A new server that `bootstrap/servers/<host>.sh` delivers
+  secrets to needs `base.hasSecrets = true`, or a changed secret won't
+  show up as a server that's behind.
   `proxmox-lxc-server` adds the container parts (`vmid`, the Proxmox
   firewall file), and `raspberry-pi-server` the Pi parts.
 

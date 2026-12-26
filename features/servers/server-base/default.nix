@@ -6,5 +6,6 @@
     config.flake.modules.nixos.firewall-allowlist
     config.flake.modules.nixos.ssh-keys
     ./_module.nix
+    ./_self-report.nix
   ];
 }
