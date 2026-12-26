@@ -246,6 +246,10 @@ in
       '';
 
       settings = {
+        # The credit commit-msg gives (features/core/home/_zsh.nix), without
+        # the model name that Claude Code adds by default
+        attribution.commit = "Co-authored-by: Claude <noreply@anthropic.com>";
+
         permissions.deny =
           map (dirRule "Read") secretDirs
           ++ map (dirRule "Edit") secretDirs
