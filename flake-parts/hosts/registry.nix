@@ -28,8 +28,7 @@ let
   # threshold, so a weekly flake.lock bump that ships the fix doesn't fail on
   # an override it no longer needs (a backported patch that no longer
   # applies, say). The audit still flags the entry as obsolete, and a warning
-  # names it on every eval, until it's removed. An exempt entry with
-  # `coupledTo = "<id>"` retires with that entry.
+  # names it on every eval, until it's removed.
   #
   # The gate works per attribute: the attribute names stay whatever the
   # entry's overlay returns, and only their values switch back to `prev`.
@@ -38,12 +37,10 @@ let
   gateTracked =
     tracked:
     let
-      byId = lib.listToAttrs (map (e: lib.nameValuePair e.id e) tracked);
       gate =
         e:
         let
-          owner = if e ? coupledTo then byId.${e.coupledTo} else e;
-          retired = versionRetired owner;
+          retired = versionRetired e;
         in
         if retired == null then
           e.overlay
@@ -56,7 +53,7 @@ let
             name: value:
             if isRetired then
               lib.warn
-                "overlay ${e.id}: nixpkgs has reached ${owner.meta.threshold}, so it no longer applies; remove it"
+                "overlay ${e.id}: nixpkgs has reached ${e.meta.threshold}, so it no longer applies; remove it"
                 prev.${name}
             else
               value
@@ -65,9 +62,9 @@ let
     # A tracking-only entry has no overlay to apply
     map gate (builtins.filter (e: !(e.meta.trackingOnly or false)) tracked);
 
-  # Applies an overlay-entries.nix: its permanent overlay, then every tracked
-  # one, in order. Shared through infraLib with the features that own
-  # overlay entries (core/system/overlays, apps/claude-desktop).
+  # Applies an overlay-entries.nix: its permanent overlay if it has one, then
+  # every tracked one, in order. Shared through infraLib with the features
+  # that own overlay entries.
   overlaysModule =
     entriesFile:
     let
@@ -75,7 +72,8 @@ let
     in
     {
       _file = entriesFile;
-      nixpkgs.overlays = [ entries.permanent ] ++ gateTracked entries.tracked;
+      nixpkgs.overlays =
+        lib.optional (entries ? permanent) entries.permanent ++ gateTracked (entries.tracked or [ ]);
     };
 
   # Per-host values that system and Home Manager modules read from
@@ -175,11 +173,11 @@ in
               # A path, or for a module that takes the flake's inputs,
               # lib.modules.importApply ./system.nix { inherit inputs; }
               systemModule = lib.mkOption {
-                type = lib.types.either lib.types.path lib.types.raw;
+                type = lib.types.raw;
               };
 
               homeModule = lib.mkOption {
-                type = lib.types.nullOr (lib.types.either lib.types.path lib.types.raw);
+                type = lib.types.nullOr lib.types.raw;
                 default = null;
                 description = "Not required for kind = \"nixos-minimal\" — those hosts get no Home Manager module at all.";
               };
@@ -206,7 +204,7 @@ in
 
               systemProfiles = lib.mkOption {
                 type = lib.types.listOf lib.types.raw;
-                description = "Profiles, by name: e.g. with config.infra.profiles.nixos; [ nixos desktop ].";
+                description = "Profiles, by name: e.g. with config.infra.profiles.nixos; [ base desktop ].";
               };
 
               homeProfiles = lib.mkOption {

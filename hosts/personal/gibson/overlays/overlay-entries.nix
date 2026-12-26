@@ -1,12 +1,12 @@
 # Single source of truth for gibson's overlays and their audit metadata.
 #
-# Every entry in `tracked` must be either:
-#   - exempt = true   — a deliberate opt-out, for an entry with nothing of
-#                        its own to track (one coupled to another entry, or
-#                        a diagnostic)
-#   - meta = { ... }   — audit metadata, read by
-#                        flake-parts/exports/overlay-audits.nix and checked
-#                        by both the pre-commit hook and the weekly CI audit
+# `permanent` is an optional overlay for changes that are here to stay, and is
+# not audited (see features/apps/gaming/_overlay-entries.nix).
+#
+# Every entry in `tracked` needs `meta`, its audit metadata: read by
+# flake-parts/exports/overlay-audits.nix, and checked by the pre-commit hook
+# and the weekly CI audit. An entry without it fails evaluation, so no
+# tracked override goes unaudited.
 #
 # To track a temporary workaround that isn't an overlay, leave `overlay` out
 # and set `meta.trackingOnly = true`, with `notes` saying what to remove. See
@@ -14,20 +14,13 @@
 #
 # A `nixpkgs-version` entry stops applying by itself once the locked nixpkgs
 # reaches its threshold, and warns until it's removed. That way the weekly
-# flake.lock bump that ships the fix doesn't fail on the override. An exempt
-# entry that only exists to support one of these sets
-# `coupledTo = "<that entry's id>"` to stop applying with it.
-#
-# An entry with neither fails evaluation (validateTrackedList in
-# overlay-audits.nix), so no override applied from here goes unaudited.
+# flake.lock bump that ships the fix doesn't fail on the override.
 #
 # Cross-referencing another tracked entry's overridden value must use
 # `final.<key>`, never `prev.<key>` — `final` is always the fully-resolved
 # fixed point regardless of list order; `prev` only reflects entries earlier
 # in this same list.
 _: {
-  permanent = _final: _prev: { };
-
   tracked = [
     {
       id = "bitwarden-desktop";

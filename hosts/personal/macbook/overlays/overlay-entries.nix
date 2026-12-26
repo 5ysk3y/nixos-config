@@ -1,6 +1,6 @@
 # Single source of truth for macbook's overlays and their audit metadata.
 # See hosts/personal/gibson/overlays/overlay-entries.nix for the full convention
-# explanation (exempt vs meta, final vs prev discipline).
+# explanation (audit metadata, final vs prev discipline).
 { inputs }:
 {
   permanent = final: prev: {

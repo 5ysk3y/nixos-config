@@ -158,7 +158,7 @@ done
     printf '%s\n' "${report[@]}"
     printf '\nUpdate or remove these entries on this branch, so the fix lands with the lock update.\n'
   else
-    printf 'No tracked overlay matches the failure, so it is most likely upstream, or in a permanent or exempt override.\n'
+    printf 'No tracked overlay matches the failure, so it is most likely upstream, or in a permanent override.\n'
   fi
   if [ "${#here[@]}" -gt 0 ]; then
     printf '\nDerivations that no binary cache had and this runner (%s) cannot build:\n\n' "$(uname -sm)"

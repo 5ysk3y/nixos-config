@@ -43,18 +43,17 @@ let
     assert valid;
     entry;
 
-  # Every entry in an overlay-entries.nix `tracked` list must declare either
-  # `exempt = true` (a deliberate opt-out) or `meta` (audit metadata). An
-  # entry with neither would still apply its override, but would be missing
-  # from flake.overlayAudits, so neither the liveness check nor CI would
-  # ever look at it.
+  # Every entry in an overlay-entries.nix `tracked` list must declare `meta`
+  # (audit metadata). An entry without it would still apply its override, but
+  # would be missing from flake.overlayAudits, so neither the liveness check
+  # nor CI would ever look at it.
   validateTrackedList =
     hostKey: tracked:
     let
       checkEntry =
         e:
-        lib.assertMsg ((e.exempt or false) || (e ? meta))
-          "overlayAudits: ${hostKey} / ${e.id or "<unknown>"} has neither 'exempt = true' nor 'meta' — every tracked overlay entry must declare one or the other";
+        lib.assertMsg (e ? meta)
+          "overlayAudits: ${hostKey} / ${e.id or "<unknown>"} has no 'meta', which every tracked overlay entry must declare";
 
       # meta.trackingOnly marks a workaround that isn't an overlay, so it
       # must match whether the entry has one: an overlay left out by mistake
@@ -63,43 +62,30 @@ let
         e:
         lib.assertMsg ((e ? overlay) != (e.meta.trackingOnly or false))
           "overlayAudits: ${hostKey} / ${e.id or "<unknown>"} must have either an 'overlay' or 'meta.trackingOnly = true', and not both";
-
-      # `coupledTo` makes an exempt entry retire with another entry in the
-      # same list (see gateTracked in flake-parts/hosts/registry.nix), so it
-      # must name one that carries meta.
-      metaIds = map (e: e.id) (builtins.filter (e: e ? meta) tracked);
-      checkCoupling =
-        e:
-        !(e ? coupledTo)
-        ||
-          lib.assertMsg ((e.exempt or false) && lib.elem e.coupledTo metaIds)
-            "overlayAudits: ${hostKey} / ${e.id or "<unknown>"} has coupledTo = \"${e.coupledTo}\", but only an exempt entry may set it, and it must name an entry with meta in the same list";
     in
     assert lib.all checkEntry tracked;
     assert lib.all checkOverlay tracked;
-    assert lib.all checkCoupling tracked;
     tracked;
 
   # Reads one overlay-entries.nix — the same file that builds
   # nixpkgs.overlays for its host (or, for shared entries, the feature that
-  # owns it), validates its `tracked` list, and returns the `meta` of each
-  # entry that has one, keyed by id.
+  # owns it), validates its `tracked` list, and returns each entry's
+  # `meta`, keyed by id.
   #
-  # Only `inputs` is passed: reading id, meta and exempt never forces an
-  # entry's `overlay`. The overlays themselves are applied by
-  # overlaysModule (flake-parts/hosts/registry.nix).
+  # Only `inputs` is passed: reading id and meta never forces an entry's
+  # `overlay`. The overlays themselves are applied by overlaysModule
+  # (flake-parts/hosts/registry.nix).
   readAudits =
     key: entriesFile:
     let
       entries = import entriesFile { inherit inputs; };
       tracked = validateTrackedList key (entries.tracked or [ ]);
-      withMeta = builtins.filter (e: e ? meta) tracked;
     in
     lib.listToAttrs (
       map (e: {
         name = e.id;
         value = validateEntry key e.id e.meta;
-      }) withMeta
+      }) tracked
     );
 
   # Per-host audits come from each host's overlayEntries file, keyed by
@@ -248,8 +234,8 @@ in
       host's overlays/overlay-entries.nix (and the system-wide
       features/core/system/overlays/_overlay-entries.nix) — the same file
       that builds nixpkgs.overlays. Every entry in that file's `tracked` list
-      must declare either `exempt = true` or `meta`, enforced by an eval-time
-      assertion, so a temporary override can't silently exist untracked.
+      must declare `meta`, enforced by an eval-time assertion, so a temporary
+      override can't silently exist untracked.
       Keyed by hostname (or system path), then by overlay id. Consumed by
       the audit-overlays CI workflow and the pre-commit hook via
       `nix eval .#overlayAudits --json`.

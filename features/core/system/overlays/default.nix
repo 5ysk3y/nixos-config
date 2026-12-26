@@ -1,16 +1,6 @@
-{
-  infraLib,
-  inputs,
-  lib,
-  ...
-}:
+{ infraLib, ... }:
 let
-  # The overlays themselves (infraLib.overlaysModule, shared with the host
-  # registry), and ./_module.nix for the nixpkgs.config they need
-  module.imports = [
-    (infraLib.overlaysModule ./_overlay-entries.nix)
-    (lib.modules.importApply ./_module.nix { inherit inputs; })
-  ];
+  module = infraLib.overlaysModule ./_overlay-entries.nix;
 in
 {
   flake.modules.nixos.overlays = module;

@@ -9,8 +9,6 @@
 # claude-desktop-pr input, and drop this file's references from ./default.nix.
 { inputs }:
 {
-  permanent = _final: _prev: { };
-
   tracked = [
     {
       id = "claude-desktop";
