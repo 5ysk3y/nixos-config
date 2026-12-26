@@ -20,6 +20,7 @@
 {
   config,
   lib,
+  options,
   pkgs,
   ...
 }:
@@ -99,6 +100,15 @@ in
       recommendedProxySettings = true;
       recommendedOptimisation = true;
       recommendedGzipSettings = true;
+
+      # The build checks the config with gixy, which rejects the location
+      # nixpkgs writes for acmeFallbackHost: it sets only Host, so it drops
+      # the recommended proxy headers. The peer needs nothing else to serve
+      # a challenge token. Added to nixpkgs' own list, which setting this
+      # would otherwise replace.
+      checkConfig.skips = options.services.nginx.checkConfig.skips.default ++ [
+        "proxy_set_header_redefinition"
+      ];
 
       defaultListen = [
         {
