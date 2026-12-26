@@ -77,7 +77,7 @@
          (system (if is-darwin "aarch64-darwin" "x86_64-linux")))
     (setq lsp-nix-nixd-server-path "nixd"
           lsp-nix-nixd-formatting-command ["nixfmt"]
-          lsp-nix-nixd-nixpkgs-expr (format "%s.legacyPackages.%s" flake system) 
+          lsp-nix-nixd-nixpkgs-expr (format "%s.inputs.nixpkgs.legacyPackages.%s" flake system)
           lsp-disabled-clients '((nix-mode . nix-nil))
           lsp-nix-nixd-nixos-options-expr
           (if is-darwin
