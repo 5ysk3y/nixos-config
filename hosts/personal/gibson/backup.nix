@@ -17,7 +17,7 @@
   ...
 }:
 let
-  home = "/home/${config.infra.host.username}";
+  home = config.infra.host.homeDirectory;
   backupHost = "backupServer.home.arpa";
   # rest-server's TLS port. Its certificate is signed by the home CA, which
   # every host trusts (features/core/system/security).

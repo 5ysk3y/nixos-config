@@ -8,7 +8,7 @@
 # follow.
 { config, lib, ... }:
 let
-  backupName = "${config.infra.host.hostname}";
+  backupName = config.infra.host.hostname;
   backup = config.services.restic.backups.${backupName};
 
   # rest:https://<host>:<port>/<repo>/
@@ -17,7 +17,7 @@ let
 
   partitions = config.disko.devices.disk.main.content.partitions;
   ageKeys = "${config.infra.host.secretsPath}/bootstrap/age-keys.txt.age";
-  gamesDir = "/home/${config.infra.host.username}/games";
+  gamesDir = "${config.infra.host.homeDirectory}/games";
 
   # Restored on the Mac and copied in by nixos-anywhere, because the install
   # or the first boot needs them: the user/group ID maps, so restored files

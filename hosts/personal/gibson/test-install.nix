@@ -41,7 +41,7 @@
     loader.efi.canTouchEfiVariables = lib.mkForce false;
   };
 
-  fileSystems."/home/${config.infra.host.username}/games".options = [ "noauto" ];
+  fileSystems."${config.infra.host.homeDirectory}/games".options = [ "noauto" ];
 
   services.tailscale.enable = lib.mkForce false;
   services.restic.backups.gibson.timerConfig = lib.mkForce null;
