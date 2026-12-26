@@ -111,10 +111,23 @@ in
       # description (git newpr asks for it) is there for the commits it
       # explains. If the staged changes look like several commits, it suggests
       # how to split them and asks whether to carry on.
+      #
+      # commit-msg --edits: show what I changed in the last 20 drafts, to see
+      # what the commit rules or their examples still get wrong.
       commit-msg() {
         local amend=false intent="" purpose="" branch
+        local drafts='${config.xdg.stateHome}/commit-msg'
         while (( $# )); do
           case $1 in
+            --edits)
+              local d
+              for d in "$drafts"/*(N/om[1,20]); do
+                cmp -s "$d/draft" "$d/committed" && continue
+                git --no-pager diff --no-index --word-diff=color "$d/draft" "$d/committed" | tail -n +6
+                echo
+              done
+              return 0
+              ;;
             --amend|-a) amend=true ;;
             *) intent=$1 ;;
           esac
@@ -228,13 +241,21 @@ in
         printf '%s\n\n%s\n\n# Template reference:\n%s\n' "$msg" "$trailer" \
           "$(sed 's/^/# /' <<< "$template")" > "$tmpfile"
 
+        local before=$(git rev-parse --quiet --verify HEAD) after
         if $amend; then
           git commit --amend -e -F "$tmpfile"
         else
           git commit -e -F "$tmpfile"
         fi
-
         rm -f "$tmpfile"
+
+        # Keep the draft beside what I committed, for commit-msg --edits
+        after=$(git rev-parse --quiet --verify HEAD)
+        [[ $after != "$before" ]] || return 1
+        mkdir -p "$drafts/$after"
+        print -r -- "$intent" > "$drafts/$after/reason"
+        print -r -- "$msg" > "$drafts/$after/draft"
+        git log -1 --format=%B | grep -viE '^co-authored-by:.*noreply@anthropic\.com' | git stripspace > "$drafts/$after/committed"
       }
     '';
 
