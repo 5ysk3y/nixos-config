@@ -1,0 +1,52 @@
+.githooks/lib/notes.sh
+  1b7383c1a14c4190ad619ff92bc1fad7d7e055a5
+.githooks/pre-commit
+  b8b68c0b28306e8de16ddc454a5ff6d546f31a1d
+.github/workflows/audit-overlays.yaml
+  9c85fa27c297d504dc303fabd487178e93be0b0b
+.github/workflows/ci-checks.yml
+  d39246dfaae9bdf1eb3a1f99f522d49f8582c850
+.github/workflows/ci-full-build.yml
+  808982ac3fc82ad3c3e147d93ed0f54e797a65e0
+.github/workflows/credential-expiry.yml
+  312a189947e6154793c22fa6dc55dc6cb042dc40
+.github/workflows/update-flake-lock.yaml
+  efb64922d8b51f640b972fff81d44ee4bacd9f70
+bootstrap/deploy.sh
+  77cfd27273265645b10c70fb6ea44cc0ee85b240
+features/desktop/hypr/_keep-awake.nix
+  c5a2de18c2d636317d0e55949acf1c52fe31de25
+features/hardware/nvidia
+  12e01c4104e44a70601acca3db60222676cc56d3
+features/servers/attic-server
+  d9fe6cc95d8812e9f4463d6166755ebe7a0c5336
+features/servers/proxmox-lxc-server
+  c056c891281732125f57752ccaacd5fddf63d017
+features/servers/raspberry-pi-server
+  480da34df311b82459c993fafb61bda1adbe27d4
+features/servers/raspberry-pi-server/pi5-fan.dts
+  fc88ff110510756bed92028113b4e1e5b170d8ee
+features/servers/server-base
+  f9d2a818acaada44d1f7dcadc580b740f4fa6ee3
+features/servers/unbound-resolver
+  5be24f7bc20e4c3c14fdd6e66f65e3cb37152b84
+features/servers/web-proxy
+  98939ef7078a4e851f11a1d0fde9385a28b52fc3
+features/services/restic-backup/_darwin.nix
+  b7560e4274d9e6f00e02e08397e57bb24a3f6c75
+flake-parts/hosts/registry.nix
+  3798836a9007c370119e991c4010327abf237b65
+hosts/images/pi-staging
+  1f79e1a1b945ecdc18e7cafd43e4134f25f46c01
+hosts/personal/gibson/backup.nix
+  5536c1d9688a673e49a8c31ab982d8f00e1ce82b
+hosts/personal/gibson/disko.nix
+  7b8a41eff1b2691635cc1fb38a0f0612a9772faa
+hosts/personal/gibson/hardware-configuration.nix
+  23f3d21d4e02258222ea3b126181e8abad359399
+hosts/personal/gibson/rgb.nix
+  38c07c23b6cb007ce4d15a8fc382480425a578da
+hosts/personal/gibson/speakers.nix
+  4a18b9c4708a01f93f8a145f60693580e665153a
+hosts/personal/macbook/backup.nix
+  5f7ee2b37a4885b313ec93fff10514b3ad0e9319

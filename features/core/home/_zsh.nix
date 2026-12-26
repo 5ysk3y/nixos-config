@@ -22,17 +22,6 @@ let
       "sudo launchctl print system/org.nixos.attic-push-system >/dev/null 2>&1 && sudo launchctl kickstart system/org.nixos.attic-push-system"
     else
       "systemctl cat attic-push-system.service >/dev/null 2>&1 && sudo systemctl start --no-block attic-push-system.service";
-
-  # The claude-code feature's setup token for commit-msg, where this host
-  # has one. Its path is built into the function, not read from a session
-  # variable, because terminals on gibson keep the variables from login
-  # until the next one.
-  claudeTokenFile = lib.attrByPath [
-    "sops"
-    "secrets"
-    "services/claude-code/token"
-    "path"
-  ] "" config;
 in
 {
   programs.zsh = {
@@ -200,21 +189,11 @@ in
           context=$(printf "What the branch is for, in the author's words:\n%s\n\n%s" "$purpose" "$context")
         fi
 
-        # The claude-code feature's setup token, where this host has one.
-        # Only this call gets it, so interactive sessions keep their login.
-        local token_file=${lib.escapeShellArg claudeTokenFile}
-        local -a claude_env=()
-        if [[ -n $token_file && -r $token_file ]]; then
-          claude_env=("CLAUDE_CODE_OAUTH_TOKEN=$(<$token_file)")
-        fi
-
+        # From the claude-code feature
         if ! msg=$(printf '%s' "$context" \
-          | env "''${claude_env[@]}" claude -p "$task"$'\n\n'"''${(F)rules}"$'\n\n'"$template" \
+          | claude-unattended "$task"$'\n\n'"''${(F)rules}"$'\n\n'"$template" \
             --tools "" --no-session-persistence); then
           echo "commit-msg: claude failed" >&2
-          if (( ''${#claude_env} )); then
-            echo "commit-msg: if the setup token has expired, run claude setup-token and replace services/claude-code/token in sops" >&2
-          fi
           return 1
         fi
         # Claude's suggested split comes off the end of the message
