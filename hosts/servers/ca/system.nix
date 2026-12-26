@@ -23,30 +23,29 @@ _: {
       hasSecrets = true;
     };
     proxmox.vmid = 101;
-  };
-
-  features.servers.stepCa = {
-    dnsName = "ca.home.arpa";
-    rootCert = ./pki/root_ca.crt;
-    intermediateCert = ./pki/intermediate_ca.crt;
-    adminKey = ./pki/admin.pub.json;
-    clients = [
-      # mgmt hosts with an ACME client, and theMonitor's health check
-      "192.168.10.10" # Proxmox
-      "192.168.10.220" # pbs
-      "192.168.10.3" # theMonitor
-      "192.168.10.250" # backupServer
-      # service hosts with an ACME client, let through by the router's
-      # acme-clients-to-ca rule
-      "192.168.20.5" # webServer
-      "192.168.20.7" # webstandby
-      "192.168.20.165" # syncthing hub
-      "192.168.20.9" # theVault
-      # the step CLI on my machines
-      "192.168.1.100"
-      "192.168.1.113"
-      "10.6.0.4"
-    ];
+    stepCa = {
+      dnsName = "ca.home.arpa";
+      rootCert = ./pki/root_ca.crt;
+      intermediateCert = ./pki/intermediate_ca.crt;
+      adminKey = ./pki/admin.pub.json;
+      clients = [
+        # mgmt hosts with an ACME client, and theMonitor's health check
+        "192.168.10.10" # Proxmox
+        "192.168.10.220" # pbs
+        "192.168.10.3" # theMonitor
+        "192.168.10.250" # backupServer
+        # service hosts with an ACME client, let through by the router's
+        # acme-clients-to-ca rule
+        "192.168.20.5" # webServer
+        "192.168.20.7" # webstandby
+        "192.168.20.165" # syncthing hub
+        "192.168.20.9" # theVault
+        # the step CLI on my machines
+        "192.168.1.100"
+        "192.168.1.113"
+        "10.6.0.4"
+      ];
+    };
   };
 
   services.zabbixAgent.settings.Hostname = "ca.home.arpa";
