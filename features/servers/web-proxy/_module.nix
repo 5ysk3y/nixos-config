@@ -20,7 +20,6 @@
 {
   config,
   lib,
-  options,
   pkgs,
   ...
 }:
@@ -55,7 +54,10 @@ let
   '';
 
   # A site: HTTPS only (port 80 redirects, apart from ACME challenges), a
-  # certificate of its own, and the peer as the fallback for tokens.
+  # certificate of its own, and the peer as the fallback for tokens. Every
+  # site must use this: it also turns on the recommended proxy headers for
+  # each location. Setting them globally as well fails the build, as gixy
+  # then rejects the fallback location nixpkgs writes, for dropping them.
   site =
     attrs:
     {
@@ -63,7 +65,12 @@ let
       enableACME = true;
       acmeFallbackHost = "${cfg.peer}:8081";
     }
-    // attrs;
+    // attrs
+    // {
+      locations = lib.mapAttrs (_: location: { recommendedProxySettings = true; } // location) (
+        attrs.locations or { }
+      );
+    };
 
   # Sonarr, Radarr and Prowlarr. SignalR uses a WebSocket, and searches and
   # API calls can take minutes.
@@ -97,18 +104,8 @@ in
 
       # Mozilla's intermediate profile (TLS 1.2 and 1.3) for every site
       recommendedTlsSettings = true;
-      recommendedProxySettings = true;
       recommendedOptimisation = true;
       recommendedGzipSettings = true;
-
-      # The build checks the config with gixy, which rejects the location
-      # nixpkgs writes for acmeFallbackHost: it sets only Host, so it drops
-      # the recommended proxy headers. The peer needs nothing else to serve
-      # a challenge token. Added to nixpkgs' own list, which setting this
-      # would otherwise replace.
-      checkConfig.skips = options.services.nginx.checkConfig.skips.default ++ [
-        "proxy_set_header_redefinition"
-      ];
 
       defaultListen = [
         {
@@ -136,6 +133,10 @@ in
       ];
 
       commonHttpConfig = ''
+        # Pass on an app's redirects as they are. Part of the recommended
+        # proxy settings, but only when they're set globally.
+        proxy_redirect off;
+
         # The client's address from haproxy's PROXY header. On 80 and 443,
         # which have no header, the connection's own address stays.
         set_real_ip_from ${haproxy};
