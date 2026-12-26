@@ -1,7 +1,14 @@
-# Shared baseline for the NixOS servers, deployed remotely over the LAN
-# with bootstrap/deploy.sh (root SSH, key-only): a static address on eth0,
-# sshd for the deploy hosts only, and garbage collection sized for small
-# disks. Each host sets its own address; everything else is common.
+# Shared baseline for the NixOS servers: a static address on eth0, sshd for
+# the deploy hosts only, and garbage collection sized for small disks. Each
+# host sets its own address; everything else is common.
+#
+# The servers are deployed over the LAN from a machine with nix-secrets
+# access (root SSH, key-only):
+#   bootstrap/deploy.sh <host>
+# Never `switch` on one locally: it can't fetch the private nix-secrets
+# input, so it can't evaluate this flake. They have no age key or sops-nix
+# either, so bootstrap/servers/<host>.sh delivers any secrets as root-only
+# files outside the Nix store.
 {
   config,
   lib,

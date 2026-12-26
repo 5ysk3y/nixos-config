@@ -1,12 +1,6 @@
 # ca — step-ca, the private ACME CA, as a Proxmox LXC on the mgmt VLAN.
-# Deployed remotely over the LAN from any machine which already has
-# nix-secrets access:
-#   bootstrap/deploy.sh ca
-# (root SSH is key-only, see features/servers/proxmox-lxc-server). The
-# first deploy goes to the staging address, see bootstrap/servers/ca.sh.
-#
-# Never `switch` locally on this host: like attic and theVault, it can't
-# fetch the private nix-secrets flake input.
+# Deployed with bootstrap/deploy.sh, never switched locally
+# (features/servers/server-base).
 #
 # pki/ holds only public files: the root and intermediate certificates,
 # and the admin provisioner's public key.

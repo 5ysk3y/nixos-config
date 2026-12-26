@@ -1,15 +1,8 @@
 # webServer — the primary reverse proxy behind haproxy, and one of AdGuard's
 # two DNS resolvers, on a Raspberry Pi 5. It's separate hardware on purpose:
 # proxied sites and DNS keep working while Proxmox, which runs webstandby
-# and the other resolver, is down. Deployed remotely over the LAN:
-#   bootstrap/deploy.sh webserver
-# (root SSH is key-only, see features/servers/server-base). The first
-# deploy replaces the old Pi 2B, see bootstrap/servers/webserver.sh.
-#
-# Never `switch` locally on this host: like the other servers, it can't
-# fetch the private nix-secrets flake input. Its secrets, for restic and
-# the UPS, are plain files outside the store, delivered by
-# bootstrap/servers/webserver.sh (via bootstrap/deploy.sh).
+# and the other resolver, is down. Deployed with bootstrap/deploy.sh, never
+# switched locally (features/servers/server-base).
 { inputs }:
 _: {
   imports = with inputs.self.modules.nixos; [

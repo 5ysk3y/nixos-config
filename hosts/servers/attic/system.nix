@@ -1,10 +1,6 @@
-# Attic binary cache — Proxmox LXC, deployed remotely over the LAN
-# from any machine which already has nix-secrets access:
-#   bootstrap/deploy.sh attic
-# (root SSH is key-only, see features/servers/proxmox-lxc-server).
-#
-# Never `switch` locally on this host: it can't fetch the private
-# nix-secrets flake input, so it can't evaluate this flake at all.
+# attic — the binary cache, as a Proxmox LXC on the service VLAN. Deployed
+# with bootstrap/deploy.sh, never switched locally
+# (features/servers/server-base).
 #
 # Tailscale is here only so GitHub Actions runners can reach the cache API
 # on :8080 (features/servers/attic-server opens that port on the tailnet).
