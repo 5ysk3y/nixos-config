@@ -1,7 +1,8 @@
 # Single source of truth for macbook's overlays and their audit metadata.
 # See hosts/personal/gibson/overlays/overlay-entries.nix for the full convention
 # explanation (exempt vs meta, final vs prev discipline).
-_: {
+{ inputs }:
+{
   permanent = final: prev: {
     qutebrowser = prev.qutebrowser.overrideAttrs (old: {
       # nixpkgs starts qutebrowser through a wrapper that runs its entry point
@@ -56,6 +57,38 @@ _: {
     });
   };
   tracked = [
+    {
+      id = "qtwebengine";
+      meta = {
+        # The failure has no upstream issue to track, so it goes by version
+        strategy = "nixpkgs-version";
+        attr = "qt6Packages.qtwebengine.version";
+        threshold = "6.140.2";
+        evalAttr = "qutebrowser";
+        description = "Keeps qutebrowser and syncthingtray on QtWebEngine 6.140.0, as 6.140.1 fails on Hydra for macOS and isn't cached";
+        systems = [ "aarch64-darwin" ];
+        notes = "Coupled removal: also remove the nixpkgs-qtwebengine flake input. First check that cache.nixos.org has the locked QtWebEngine for aarch64-darwin, and raise the threshold if it doesn't. If 6.140.1 gets cached before then, this can go early.";
+      };
+      # Building QtWebEngine here or in CI takes hours. Qt and Python come
+      # from one nixpkgs on purpose, so qutebrowser doesn't mix Qt versions.
+      # It replaces the python3 set by the shared qutebrowser-pykeepass
+      # entry, which this older nixpkgs doesn't need. syncthingtray is the
+      # same version in both, so it's taken from the older one as cached.
+      overlay =
+        _final: prev:
+        let
+          pinned = import inputs.nixpkgs-qtwebengine {
+            inherit (prev.stdenv.hostPlatform) system;
+            inherit (prev) config;
+          };
+        in
+        {
+          qutebrowser = prev.qutebrowser.override {
+            inherit (pinned) python3 qt6Packages;
+          };
+          inherit (pinned) syncthingtray;
+        };
+    }
     {
       id = "restic";
       meta = {

@@ -59,5 +59,73 @@ _: {
         };
       };
     }
+    {
+      id = "rivalcfg";
+      meta = {
+        strategy = "nixpkgs-pr";
+        description = "Builds rivalcfg with flit-core 3, as it doesn't accept the flit-core 4 nixpkgs moved to";
+        evalAttr = "rivalcfg";
+        systems = [ "x86_64-linux" ];
+        trackingPRs = [
+          {
+            repo = "NixOS/nixpkgs";
+            numbers = [ 607451 ];
+          }
+        ];
+      };
+      overlay = _final: prev: {
+        rivalcfg = prev.rivalcfg.overridePythonAttrs (_: {
+          build-system = [ prev.python3Packages.flit-core_3 ];
+        });
+      };
+    }
+    {
+      id = "gnustep-base";
+      meta = {
+        strategy = "nixpkgs-pr";
+        description = "Backports the fix for gnustep-base failing to configure with Clang 23";
+        evalAttr = "gnustep-base";
+        systems = [ "x86_64-linux" ];
+        trackingPRs = [
+          {
+            repo = "NixOS/nixpkgs";
+            numbers = [ 607236 ];
+          }
+        ];
+        notes = "The override steps aside with a warning once the locked nixpkgs carries the fix.";
+      };
+      # Reaches gibson through hardware.enableAllFirmware: unar, which needs
+      # gnustep-base, unpacks the facetimehd-calibration firmware.
+      # The patches are the two the nixpkgs fix adds. Applying them twice
+      # would fail the build, so they're left out once nixpkgs has them.
+      overlay = _final: prev: {
+        gnustep-base = prev.gnustep-base.overrideAttrs (
+          old:
+          let
+            inherit (prev) lib;
+            alreadyFixed = lib.any (p: lib.hasInfix "4a61eee44f537e5f83f68d447c29a6e5b6e40fdc" (p.name or "")) (
+              old.patches or [ ]
+            );
+          in
+          if alreadyFixed then
+            lib.warn
+              "overlay gnustep-base: nixpkgs already has the Clang 23 fix, so it no longer applies; remove it"
+              { }
+          else
+            {
+              patches = (old.patches or [ ]) ++ [
+                (prev.fetchpatch {
+                  url = "https://github.com/gnustep/libs-base/commit/bace6f54fd5fb882cb3adc79c87cc82d5c6d9c70.patch";
+                  hash = "sha256-+dYOpMulyB2A4O2yILrE0EhrerEmhmN1jY4xwgdxcYo=";
+                })
+                (prev.fetchpatch {
+                  url = "https://github.com/gnustep/libs-base/commit/4a61eee44f537e5f83f68d447c29a6e5b6e40fdc.patch";
+                  hash = "sha256-f3v4JxHnUnIoyfecXx4B051OKyWXLLpHrUZbP9N4WYI=";
+                })
+              ];
+            }
+        );
+      };
+    }
   ];
 }

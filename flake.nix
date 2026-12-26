@@ -8,6 +8,13 @@
     # pinning to it
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.11";
 
+    # Temporary: the last nixpkgs whose QtWebEngine (6.140.0) is cached for
+    # aarch64-darwin. The macbook's qutebrowser takes its Qt/Python stack from
+    # here, and syncthingtray comes from here whole. Remove with the
+    # `qtwebengine` entry in
+    # hosts/personal/macbook/overlays/overlay-entries.nix.
+    nixpkgs-qtwebengine.url = "github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
+
     nix-darwin.url = "github:nix-darwin/nix-darwin";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     mac-app-util = {
