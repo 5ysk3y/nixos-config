@@ -107,10 +107,10 @@ in
       # .github/gitmessage for the staged changes, open it in the editor, and
       # credit Claude with one Co-authored-by trailer. Only commits made this
       # way get the trailer. The intent says in your words why you made the
-      # change. Without one, the branch's description (git newpr asks for
-      # it) is there for the commits it explains. If the staged changes look
-      # like several commits, it suggests how to split them and asks whether
-      # to carry on.
+      # change, and commit-msg asks for it if you don't give one. The branch's
+      # description (git newpr asks for it) is there for the commits it
+      # explains. If the staged changes look like several commits, it suggests
+      # how to split them and asks whether to carry on.
       commit-msg() {
         local amend=false intent="" purpose="" branch
         while (( $# )); do
@@ -131,6 +131,12 @@ in
         if ! $amend && git diff --cached --quiet; then
           echo "commit-msg: nothing staged" >&2
           return 1
+        fi
+
+        # The diff can't show why I made the change, so ask
+        if ! $amend && [[ -z $intent && -t 0 ]]; then
+          [[ -n $purpose ]] && print -r -- "This branch: $purpose"
+          read -r "intent?Why this change? (rough notes will do, Enter to skip) "
         fi
 
         local template template_path task context diff msg tmpfile
