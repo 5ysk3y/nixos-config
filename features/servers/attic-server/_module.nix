@@ -1,12 +1,8 @@
 { config, pkgs, ... }:
 {
-  # atticd's HS256 signing secret lives in /var/lib/attic/env, a plain
-  # root:root 0600 file outside the Nix store — delivered by
-  # bootstrap/servers/attic.sh (via deploy.sh) from nix-secrets (services.attic.server-token),
-  # not by sops-nix. This host intentionally has no age key, so it never
-  # decrypts anything itself; systemd reads EnvironmentFile as root before
-  # dropping to atticd's user, so the file's ownership doesn't need to
-  # match the service user.
+  # atticd's HS256 signing secret is in /var/lib/attic/env, delivered by
+  # bootstrap/servers/attic.sh. systemd reads an EnvironmentFile as root
+  # before dropping to atticd's user, so root can own it.
   services.atticd = {
     enable = true;
     user = "atticd";

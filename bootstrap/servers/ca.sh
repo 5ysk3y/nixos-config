@@ -10,7 +10,6 @@
 # Every deploy after that needs neither.
 
 push_secrets() {
-  SECRETS_PATH="$(nix eval --impure --raw --expr '(builtins.getFlake (toString ./.)).inputs.nix-secrets.outPath')"
   # The intermediate's private key, still encrypted with its password. The
   # two only meet on this host, in step-ca's credentials.
   sops --decrypt "$SECRETS_PATH/secrets/ca/intermediate_ca.key" \

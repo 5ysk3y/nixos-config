@@ -1,6 +1,10 @@
 { config, ... }:
 {
-  programs.hyprland.enable = true;
+  programs = {
+    hyprland.enable = true;
+    # GTK settings, which Home Manager writes to dconf
+    dconf.enable = true;
+  };
 
   services.displayManager.defaultSession = "hyprland";
 
@@ -53,6 +57,7 @@
         unixAuth = false;
       };
     };
+    # hyprshutdown --vt runs `sudo -n chvt` once the session has closed
     sudo.extraRules = [
       {
         users = [ config.infra.host.username ];

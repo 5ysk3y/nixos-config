@@ -47,10 +47,8 @@ in
     '';
   };
 
-  # Vaultwarden's secret env file (ADMIN_TOKEN, YUBICO_SECRET_KEY) lives at
-  # /var/lib/vaultwarden-secrets/env, a plain root:root 0600 file outside
-  # the Nix store — delivered by bootstrap/servers/thevault.sh (via deploy.sh) from
-  # nix-secrets. This host has no age key and no sops-nix module.
+  # The secret env file (ADMIN_TOKEN, YUBICO_SECRET_KEY) is delivered by
+  # bootstrap/servers/thevault.sh.
   services.vaultwarden = {
     enable = true;
     environmentFile = "/var/lib/vaultwarden-secrets/env";

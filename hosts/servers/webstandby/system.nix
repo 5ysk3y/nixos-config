@@ -1,13 +1,7 @@
 # webstandby — the standby reverse proxy behind haproxy, as a Proxmox LXC
-# on the service VLAN. Deployed remotely over the LAN:
-#   bootstrap/deploy.sh webstandby
-# (root SSH is key-only, see features/servers/proxmox-lxc-server). The
-# first deploy replaces the old Debian container, see
-# bootstrap/servers/webstandby.sh.
-#
-# Never `switch` locally on this host: like the other servers, it can't
-# fetch the private nix-secrets flake input. It has no secrets of its own:
-# its keys are its own ACME certificates' keys, made on the host.
+# on the service VLAN. Deployed with bootstrap/deploy.sh, never switched
+# locally (features/servers/server-base). It has no secrets to deliver: its
+# only keys are its ACME certificates', made on the host.
 { inputs }:
 _: {
   imports = with inputs.self.modules.nixos; [
@@ -17,7 +11,6 @@ _: {
 
   features.servers = {
     base.address = "192.168.20.7";
-    # the new container; the old Debian webstandby was 109
     proxmox.vmid = 107;
     # webServer, the primary
     webProxy.peer = "192.168.20.5";

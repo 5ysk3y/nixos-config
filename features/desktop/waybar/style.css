@@ -48,7 +48,7 @@
 
 * {
   /* Oxanium for text; the symbol fonts supply the module icons. */
-  font-family: Oxanium, "Symbols Nerd Font", FontAwesome6Free, "Noto Sans Mono";
+  font-family: Oxanium, "Symbols Nerd Font", "Noto Sans Mono";
   font-size: 12px;
   font-weight: 600;
   min-height: 0;
@@ -81,24 +81,18 @@ label {
   all: unset;
 }
 
-label:focus {
-  background-color: #000000;
-}
-
 /* ── Module tabs ─────────────────────────────────────────────────────── */
 
 #clock,
 #cpu,
 #memory,
-#disk,
 #temperature,
 #pulseaudio,
 #custom-media,
 #custom-rbw,
 #idle_inhibitor,
 #custom-keep-awake,
-#custom-steelseries,
-#mode {
+#custom-steelseries {
   padding: 4px 10px;
   margin: 6px 3px;
   background-color: @panel;
@@ -114,7 +108,6 @@ label:focus {
 
 #cpu:hover,
 #memory:hover,
-#disk:hover,
 #temperature:hover,
 #pulseaudio:hover,
 #idle_inhibitor:hover,
@@ -216,10 +209,6 @@ label:focus {
 
 #memory {
   border-left-color: @violet;
-}
-
-#disk {
-  border-left-color: @chromeDim;
 }
 
 #temperature {
@@ -363,14 +352,13 @@ window#waybar.scaled * {
 window#waybar.scaled #clock,
 window#waybar.scaled #cpu,
 window#waybar.scaled #memory,
-window#waybar.scaled #disk,
 window#waybar.scaled #temperature,
 window#waybar.scaled #pulseaudio,
 window#waybar.scaled #custom-media,
 window#waybar.scaled #custom-rbw,
 window#waybar.scaled #idle_inhibitor,
-window#waybar.scaled #custom-steelseries,
-window#waybar.scaled #mode {
+window#waybar.scaled #custom-keep-awake,
+window#waybar.scaled #custom-steelseries {
   padding: 4px 9px;
   margin: 5px 3px;
 }

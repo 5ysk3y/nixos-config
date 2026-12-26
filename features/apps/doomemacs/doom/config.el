@@ -3,33 +3,12 @@
 ;; Home Manager installs this directory and runs `doom sync' when it changes
 ;; (installDoomEmacs in the feature's _module.nix).
 
-;; Doom's template placeholders
-(setq user-full-name "John Doe"
-      user-mail-address "john@doe.com")
-
 (setq doom-theme 'doom-dracula)
 
 ;; Must be set before org loads
 (setq org-directory "~/org/")
 
 (setq display-line-numbers-type 'relative)
-
-(require 'gnus-dired)
-;; Lets dired attach files to any message-mode buffer, such as
-;; mu4e-compose-mode, rather than only gnus's own
-(defun gnus-dired-mail-buffers ()
-  "Return a list of active message buffers."
-    (let (buffers)
-      (save-current-buffer
-         (dolist (buffer (buffer-list t))
-            (set-buffer buffer)
-               (when (and (derived-mode-p 'message-mode)
-                   (null message-sent-message-via))
-               (push (buffer-name buffer) buffers))))
-            (nreverse buffers)))
-
-(setq gnus-dired-mail-mode 'mu4e-user-agent)
-(add-hook 'dired-mode-hook 'turn-on-gnus-dired-mode)
 
 (setq initial-major-mode 'conf-mode)
 (global-visual-line-mode t)
@@ -77,7 +56,7 @@
          (system (if is-darwin "aarch64-darwin" "x86_64-linux")))
     (setq lsp-nix-nixd-server-path "nixd"
           lsp-nix-nixd-formatting-command ["nixfmt"]
-          lsp-nix-nixd-nixpkgs-expr (format "%s.legacyPackages.%s" flake system) 
+          lsp-nix-nixd-nixpkgs-expr (format "%s.inputs.nixpkgs.legacyPackages.%s" flake system)
           lsp-disabled-clients '((nix-mode . nix-nil))
           lsp-nix-nixd-nixos-options-expr
           (if is-darwin
@@ -132,7 +111,7 @@
   `(diff-removed :foreground ,(doom-color 'fg) :background "#433434")
   '(diff-hl-insert :foreground "#58a6ff" :background "#58a6ff")
   '(diff-hl-delete :foreground "#f0883e" :background "#f0883e"))
- 
+
 ;; Commit subjects and bodies up to 72 characters, as .githooks/commit-msg
 ;; allows
 (after! git-commit

@@ -24,7 +24,8 @@ For what each host is and the problems each has had, read
 | `profiles/{system,home}/*.nix` | Named groups of features per kind of machine |
 | `pkgs/` | Custom packages, such as `nvd-summary` and `nix-build-system` |
 | `.githooks/` | pre-commit, commit-msg and pre-push hooks, with checks in `lib/`, and post-merge, which offers to deploy the servers when one isn't running what main builds |
-| `.github/` | github CI workflows, actions and scripts, depedabot/gitleaks config and a gitmessage template |
+| `.github/` | CI workflows, actions and scripts, Dependabot and gitleaks config, and the commit message template |
+| `bootstrap/` | Install checklists for gibson and the macbook, and `deploy.sh` with a script per server |
 
 ## Rules the checks enforce
 
@@ -72,8 +73,8 @@ nix eval --raw .#darwinConfigurations.macbook.config.system.build.toplevel.drvPa
 nix flake check --no-write-lock-file --all-systems
 ```
 
-`nix flake check` evaluates the NixOS hosts, including `attic` and `thevault` ,
-but skips darwin configurations, so evaluate the macbook separately whenever a
+`nix flake check` evaluates the NixOS hosts, servers included, but skips
+darwin configurations, so evaluate the macbook separately whenever a
 change can reach it. Statix, the `../` check, the parse check, shellcheck and
 actionlint run in `.githooks/pre-commit`, and each one has a script under
 `.githooks/lib/`.

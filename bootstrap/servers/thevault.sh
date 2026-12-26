@@ -1,40 +1,32 @@
 # shellcheck shell=bash
 # Host-specific config for bootstrap/deploy.sh thevault
 #
-# deploy.sh reaches thevault at the static address in its system.nix, but
-# the very first deploy must override it: at that point the container is
-# still reachable at the staging IP (192.168.20.150), and system.nix's
-# address only takes effect *during* that first activation. Run the
-# one-time bootstrap as:
+# To replace the container, start the new one from the lxc-staging image, at
+# 192.168.20.150, and restore /var/lib/vaultwarden to it. Its config moves it
+# to its own address, so stop the current one first, then:
 #   TARGET=root@192.168.20.150 bootstrap/deploy.sh thevault
-# Every deploy after that needs no TARGET.
+# Other deploys need no TARGET.
 
-# Hard requirement: this deploy must never run before the real Vaultwarden
-# database is already in place, or the first successful service start
-# creates a fresh, empty one.
+# Vaultwarden must never start without its real database in place, as it
+# would create a fresh, empty one.
 preflight_check() {
   echo "==> checking ${TARGET} is reachable"
   if ! ssh "${SSH_OPTS[@]}" -o ConnectTimeout=5 "$TARGET" 'true' 2>/dev/null; then
     echo "error: ${TARGET} is not reachable over SSH." >&2
-    echo "       Expected if the real container hasn't been created/booted" >&2
-    echo "       yet, or if this is the first-ever deploy and TARGET wasn't" >&2
-    echo "       overridden to the staging IP (192.168.20.150) — see the" >&2
-    echo "       comment at the top of this file." >&2
+    echo "       A new container needs TARGET set to its staging address: see" >&2
+    echo "       the comment at the top of this file." >&2
     exit 1
   fi
   echo "==> checking for existing Vaultwarden data on ${TARGET}"
   if ! ssh "${SSH_OPTS[@]}" "$TARGET" 'test -f /var/lib/vaultwarden/db.sqlite3'; then
     echo "error: /var/lib/vaultwarden/db.sqlite3 not found on ${TARGET}." >&2
-    echo "       Copy the real database + rsa_key files across before" >&2
-    echo "       running this deploy — see the migration plan. Refusing" >&2
-    echo "       to proceed: a first successful service start against an" >&2
-    echo "       empty data folder creates a fresh database." >&2
+    echo "       Restore /var/lib/vaultwarden (the database and rsa_key files)" >&2
+    echo "       first: Vaultwarden would create a new, empty database." >&2
     exit 1
   fi
 }
 
 push_secrets() {
-  SECRETS_PATH="$(nix eval --impure --raw --expr '(builtins.getFlake (toString ./.)).inputs.nix-secrets.outPath')"
   # push_secret (deploy.sh) creates /var/lib/vaultwarden-secrets itself:
   # on a genuinely fresh host this runs before the first switch has
   # applied the tmpfiles rule in features/servers/vaultwarden/_module.nix.

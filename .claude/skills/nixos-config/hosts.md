@@ -39,6 +39,11 @@ My main desktop PC.
   Nix directly, as `commit-msg` does with its token path.
 - Backups handled with restic to a networked backup host (`backup.nix`).
 - Nix builds are capped at 4 jobs of 4 cores, as per the CPU.
+- A rebuild after a flake.lock update shows around 500 builds even when CI
+  has pushed everything to attic. They're small config files and wrappers
+  marked `allowSubstitutes = false`, which Nix makes locally rather than
+  downloads. CI shows far fewer, as its Nix sets
+  `always-allow-substitutes`.
 - To keep gibson awake when asked, run `keep-awake on <duration>`
   (`features/desktop/hypr/_keep-awake.nix`), such as `keep-awake on 30m`,
   as my user and never with sudo. Don't start a `systemd-inhibit` of your
@@ -61,10 +66,11 @@ Past problems:
 
 M2 MacBook Air on nix-darwin.
 
-- Runs a `linux-builder` VM for aarch64-linux builds. A separate
-  `nixpkgs-linux-builder` input pins it while Hydra lacks a cached image.
-- qutebrowser's Qt stack has needed pinning to a nixpkgs that builds on
-  darwin in the past due to required upstream changes.
+- Runs a `linux-builder` VM for Linux builds, started by hand with
+  `linux-builder start`.
+- qutebrowser's Qt stack is pinned to the last nixpkgs whose QtWebEngine is
+  cached for darwin (the `nixpkgs-qtwebengine` input), tracked in
+  `overlays/overlay-entries.nix`.
 - Dock entries are managed declaratively and pinned by store path.
 - `~/Sync` links into iCloud Drive (`CloudDocs/Sync`). The macbook only
   receives that folder from syncMaster over Syncthing.
@@ -82,8 +88,8 @@ M2 MacBook Air on nix-darwin.
   small root-only launcher that holds the Full Disk Access grant; without
   it restic exits 3 and the job notifies "Backup incomplete". A copy of
   `/bin/bash` can't do this job: macOS's launch constraints kill Apple's
-  binaries run from anywhere else (OS_REASON_CODESIGNING). The bootstrap README's macbook restore hasn't been
-  run end to end yet.
+  binaries run from anywhere else (OS_REASON_CODESIGNING). The bootstrap
+  README's macbook restore hasn't been run end to end yet.
 - The macbook's restic is patched (`overlays/overlay-entries.nix`) to skip
   the `com.apple.data-container-personality` attribute. macOS puts a
   3-5 MB plist in it on every folder in `~/Library/Containers`, and restic
@@ -107,8 +113,8 @@ fetch the private `nix-secrets` input.
   outside the store by `bootstrap/servers/thevault.sh`.
 - `ca` runs step-ca, the private ACME CA, on the mgmt VLAN. Its
   intermediate's key and password are placed outside the store by
-  `bootstrap/servers/ca.sh`. It doesn't evaluate until its public
-  certificates are in `hosts/servers/ca/pki/`. The CA's policy allows
+  `bootstrap/servers/ca.sh`. Its public certificates are in
+  `hosts/servers/ca/pki/`. The CA's policy allows
   only one-level `*.home.arpa` names: `a.b.home.arpa` is refused.
 - `webstandby` is the standby reverse proxy behind haproxy on the router,
   which prefers `webserver` (a Pi, see below). The sites live in

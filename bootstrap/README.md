@@ -1,8 +1,8 @@
 # Installing personal machines
 
-This is a series of directions/checklist for reinstalling `gibson` and setting up the `macbook`. 
+A checklist for reinstalling `gibson` and setting up the `macbook`.
 
-Upstream tools do the work: [nixos-anywhere](https://github.com/nix-community/nixos-anywhere) and [disko](https://github.com/nix-community/disko) install gibson, [restic](https://restic.net) restores anything in an undeclarative state, and `age` / `age-plugin-yubikey` / `sops` unlock the secrets with a YubiKey. 
+Upstream tools do the work: [nixos-anywhere](https://github.com/nix-community/nixos-anywhere) and [disko](https://github.com/nix-community/disko) install gibson, [restic](https://restic.net) restores anything in an undeclarative state, and `age` / `age-plugin-yubikey` / `sops` unlock the secrets with a YubiKey.
 
 Servers are deployed differently: see `deploy.sh`.
 
@@ -26,7 +26,7 @@ Installed from the MacBook over SSH, while gibson runs the netboot or USB instal
 
 The user/group ID maps (`/var/lib/nixos`) go in first so NixOS hands out the same IDs as before, and restored files keep their owners. Everything else is restored before gibson first boots, so no service starts on an empty state directory (i.e. Syncthing, Tailscale) and nothing writes to the home directory while it's being restored.
 
-### 0. Before starting 
+### 0. Before starting
 
 On gibson:
 
@@ -44,7 +44,7 @@ On gibson:
    ```sh
    nix run .#build-installer -- netboot
    ```
-   It builds the netboot files (on the Mac, in its Linux builder VM) and prints the `rsync` command that publishes them; nothing is copied until that command is ran, or if answer "yes" is supplied at the prompt when `NETBOOT_DEST` is set. To boot from a USB stick instead, `nix run .#build-installer -- iso` builds the ISO and prints the commands to write it.
+   It builds the netboot files (on the Mac, in its Linux builder VM) and prints the `rsync` command that publishes them; nothing is copied until that command is run, or the prompt is answered "yes" when `NETBOOT_DEST` is set. To boot from a USB stick instead, `nix run .#build-installer -- iso` builds the ISO and prints the commands to write it.
 4. Take a final backup if necessary:
    ```sh
    sudo systemctl start restic-backups-gibson.service   # returns when the backup and check finish
@@ -140,7 +140,7 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub   # confirm the host key for th
 
 ### 3. Install, from the Mac
 
-In the same `bash` session where the variables from step 1 are set; first,  one SSH connection to the installer, checked against the host key above:
+In the same `bash` session where the variables from step 1 are set; first, one SSH connection to the installer, checked against the host key above:
 
 ```sh
 IP=<the address from step 2>
@@ -338,7 +338,7 @@ nix-secrets is a private flake input fetched over SSH (`git+ssh://git@github.com
    ```
    From then on, `rebuild` rebuilds the Mac.
 7. Install the apps Nix can't. Sign in to the App Store first, then run `app-store-restore`, which installs the App Store apps listed in `features/apps/app-store/_module.nix`. Download the rest from their vendors as/when necessary:
-   - Claude 
+   - Claude
    - Steam, Battle.net and the Epic Games Launcher
-   - Yubico Authenticator 
+   - Yubico Authenticator
    - Raspberry Pi Imager/balenaEtcher/SD Card Formatter

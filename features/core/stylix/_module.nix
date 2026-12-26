@@ -44,8 +44,8 @@
         # GUI apps. For qutebrowser it's the UI font, and its pages' default
         # font size is derived from it; gibson sets a smaller UI font itself.
         applications = 12;
-        desktop = 13; # waybar — raise from the 10pt default
-        popups = 12; # mako, rofi
+        desktop = 13; # KDE's desktop font
+        popups = 12; # mako
       };
     };
 

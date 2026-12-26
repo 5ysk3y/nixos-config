@@ -7,7 +7,7 @@
 {
   flake.modules.homeManager.gaming = ./_home.nix;
   # The overlay is applied at system level on purpose: with
-  # home-manager.useGlobalPkgs = true, an nixpkgs.overlays set in a Home
+  # home-manager.useGlobalPkgs = true, a nixpkgs.overlays set in a Home
   # Manager module has no effect.
   flake.modules.nixos.gaming.imports = [
     (infraLib.overlaysModule ./_overlay-entries.nix)

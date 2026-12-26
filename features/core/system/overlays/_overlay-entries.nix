@@ -1,14 +1,8 @@
 # The overlays every host gets, and their audit metadata. See
 # hosts/personal/gibson/overlays/overlay-entries.nix for the convention.
 # The _ prefix keeps import-tree from loading it as a flake-parts module.
-#
-# An entry may also carry `permittedInsecurePackages`, which ./_module.nix
-# merges into nixpkgs.config, so a permit is removed together with the entry
-# that justifies it.
 { inputs }:
 {
-  permanent = _final: _prev: { };
-
   tracked = [
     {
       id = "qutebrowser-pykeepass";

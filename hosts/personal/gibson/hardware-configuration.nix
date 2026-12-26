@@ -73,7 +73,7 @@
   # nofail: if the disk is missing or fails, boot carries on without it
   # instead of dropping to emergency mode (systemd.mount(5)). The mount
   # still waits the default 90s for the device.
-  fileSystems."/home/${config.infra.host.username}/games" = {
+  fileSystems."${config.infra.host.homeDirectory}/games" = {
     device = "/dev/disk/by-label/GAMES";
     fsType = "ext4";
     options = [ "nofail" ];
@@ -86,6 +86,5 @@
       enable = true;
       enable32Bit = true;
     };
-
   };
 }

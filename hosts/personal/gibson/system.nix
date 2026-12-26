@@ -64,7 +64,6 @@
   services = {
     pipewire = {
       wireplumber = {
-        enable = true;
         # The GPU's HDMI audio card on the profile the monitor speakers in
         # speakers.nix use. WirePlumber 0.5 consults these rules only when
         # it has no stored profile for the card (find-preferred-profile runs

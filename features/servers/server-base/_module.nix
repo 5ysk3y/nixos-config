@@ -1,7 +1,14 @@
-# Shared baseline for the NixOS servers, deployed remotely over the LAN
-# with bootstrap/deploy.sh (root SSH, key-only): a static address on eth0,
-# sshd for the deploy hosts only, and garbage collection sized for small
-# disks. Each host sets its own address; everything else is common.
+# Shared baseline for the NixOS servers: a static address on eth0, sshd for
+# the deploy hosts only, and garbage collection sized for small disks. Each
+# host sets its own address; everything else is common.
+#
+# The servers are deployed over the LAN from a machine with nix-secrets
+# access (root SSH, key-only):
+#   bootstrap/deploy.sh <host>
+# Never `switch` on one locally: it can't fetch the private nix-secrets
+# input, so it can't evaluate this flake. They have no age key or sops-nix
+# either, so bootstrap/servers/<host>.sh delivers any secrets as root-only
+# files outside the Nix store.
 {
   config,
   lib,
@@ -36,12 +43,6 @@ in
         DNS servers. AdGuard on the router answers on 192.168.1.1 only, and
         every VLAN reaches it there, so this doesn't follow the gateway.
       '';
-    };
-    rootAuthorizedKeys = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = config.features.system.sshKeys.yubikeys;
-      defaultText = lib.literalExpression "config.features.system.sshKeys.yubikeys";
-      description = "Keys allowed to SSH in as root: what bootstrap/deploy.sh connects with.";
     };
     sshAllowedSources = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -122,7 +123,8 @@ in
       };
     };
 
-    users.users.root.openssh.authorizedKeys.keys = cfg.rootAuthorizedKeys;
+    # What bootstrap/deploy.sh connects with
+    users.users.root.openssh.authorizedKeys.keys = config.features.system.sshKeys.yubikeys;
 
     environment.systemPackages = with pkgs; [
       vim

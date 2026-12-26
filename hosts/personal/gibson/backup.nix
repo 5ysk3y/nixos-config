@@ -17,7 +17,7 @@
   ...
 }:
 let
-  home = "/home/${config.infra.host.username}";
+  home = config.infra.host.homeDirectory;
   backupHost = "backupServer.home.arpa";
   # rest-server's TLS port. Its certificate is signed by the home CA, which
   # every host trusts (features/core/system/security).
@@ -101,8 +101,6 @@ in
       # and IndexedDB, and its Widevine DRM module are kept. So is Cider's
       # update.cup: the interface it downloaded, which update.origin.json
       # points to; without it Cider shows a 404 instead of its interface.
-      "${home}/.config/discord.broken.*"
-      "${home}/.config/sh.cider.genten.bak"
       "${home}/.config/discord/Cache"
       "${home}/.config/discord/Code Cache"
       "${home}/.config/discord/GPUCache"
@@ -145,18 +143,6 @@ in
       "!${home}/.local/share/Steam/steamapps/*.acf"
 
       # Launchers: runners, runtimes and downloads (configs kept)
-      "${home}/.local/share/lutris/runners"
-      "${home}/.local/share/lutris/runtime"
-      "${home}/.local/share/lutris/covers"
-      "${home}/.local/share/bottles/runners"
-      "${home}/.local/share/bottles/templates"
-      "${home}/.local/share/bottles/temp"
-      "${home}/.local/share/bottles/runtimes"
-      "${home}/.local/share/bottles/dxvk"
-      "${home}/.local/share/bottles/vkd3d"
-      "${home}/.local/share/bottles/nvapi"
-      "${home}/.local/share/bottles/latencyflex"
-      "${home}/.local/share/bottles/winebridge"
       "${home}/.local/share/dev.goats.xivlauncher/compatibilitytool"
       "${home}/.local/share/dev.goats.xivlauncher/runtime"
       "${home}/.local/share/dev.goats.xivlauncher/dalamud"
@@ -168,9 +154,7 @@ in
       "${home}/.local/share/dev.goats.xivlauncher/temp"
       "${home}/.local/share/umu"
       "${home}/.local/share/NuGet"
-      "${home}/.local/share/virtualenv"
       "${home}/.local/share/comet"
-      "${home}/.local/share/steam-default.log"
 
       # Wine/Proton prefixes: keep user folders, drop the Windows install.
       # Must come after the Steam block: restic applies patterns in order, so
@@ -186,7 +170,6 @@ in
       "/var/lib/age" # sops master key: restored from a YubiKey, never backed up
       "/var/lib/systemd/coredump"
       "/var/lib/systemd/pstore"
-      "/var/lib/flatpak" # flatpak isn't enabled in this config
       "/var/lib/libvirt/images"
       "/var/lib/libvirt/qemu/ram"
     ];

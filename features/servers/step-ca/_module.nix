@@ -4,9 +4,7 @@
 # It signs with an intermediate that the offline root (on a YubiKey) signed.
 # The intermediate is name-constrained to home.arpa, so even this host
 # can't issue a certificate other names would trust. Its key (encrypted)
-# and the key's password are pushed by bootstrap/servers/ca.sh from
-# nix-secrets, as root-only files outside the Nix store. This host has no
-# age key and no sops-nix module.
+# and the key's password are delivered by bootstrap/servers/ca.sh.
 {
   config,
   lib,
