@@ -63,11 +63,11 @@ jobs:
             cat "$REPORT_FILE"
             printf '\n### What to do\n\n'
             printf 'For each 🔴 **broken** entry above:\n\n'
-            printf -- '- Update or remove the tracked entry in the relevant overlays/overlay-entries.nix so it evaluates against current nixpkgs (check the error text above — often an argument/attribute rename)\n'
+            printf -- '- Update or remove the tracked entry in the relevant overlay-entries.nix or _overlay-entries.nix so it evaluates against current nixpkgs (check the error text above — often an argument/attribute rename)\n'
             printf -- '- Run `nixos-rebuild build --flake .#gibson` and/or `darwin-rebuild build --flake .#macbook` locally to confirm clean build\n'
             printf -- '- Raise a PR linked to this issue and merge as soon as practical — this is blocking, not routine cleanup\n\n'
             printf 'For each ✅ **obsolete** entry above:\n\n'
-            printf -- '- Remove the tracked entry (or its override) from the relevant overlays/overlay-entries.nix\n'
+            printf -- '- Remove the tracked entry (or its override) from the relevant overlay-entries.nix or _overlay-entries.nix\n'
             printf -- '- Action any coupled removals described in the 📎 notes above\n'
             printf -- '- Run `nixos-rebuild build --flake .#gibson` and/or `darwin-rebuild build --flake .#macbook` locally to confirm clean build\n'
             printf -- '- Raise a PR linked to this issue and merge\n'
