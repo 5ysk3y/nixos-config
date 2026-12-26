@@ -126,6 +126,19 @@ jobs:
           set -euo pipefail
           nix run --inputs-from . nixpkgs#gitleaks -- git --redact --config .github/gitleaks.toml
 
+  # Runs on every change, as any file can be one that Claude's notes
+  # describe. It only checks: Claude updates the notes before a push. The
+  # history is there to tell a real change from one to comments.
+  notes-check:
+    name: Claude's notes are up to date
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - run: .githooks/lib/notes.sh check
+
   flake-secrets-check:
     name: full flake check (with secrets)
     needs: changes

@@ -100,11 +100,25 @@ let
   fileRule = tool: file: "${tool}(/${file})";
 in
 {
-  # A one-year token from claude setup-token, for the unattended claude -p
-  # call in commit-msg (features/core/home/_zsh.nix), which reads it from
-  # this secret's path. Only that call gets it, so other sessions keep
-  # their own login.
+  # A one-year token from claude setup-token, for claude-unattended below
   sops.secrets."services/claude-code/token" = { };
+
+  # claude -p with that token, as the normal login runs out. For commit-msg
+  # (features/core/home/_zsh.nix) and .githooks/lib/notes.sh. Only these
+  # calls get the token, so other sessions keep their own login.
+  home.packages = [
+    (pkgs.writeShellScriptBin "claude-unattended" ''
+      token=${lib.escapeShellArg config.sops.secrets."services/claude-code/token".path}
+      if [ -r "$token" ]; then
+        CLAUDE_CODE_OAUTH_TOKEN="$(<"$token")"
+        export CLAUDE_CODE_OAUTH_TOKEN
+      fi
+      claude -p "$@" && exit
+      status=$?
+      echo "claude-unattended: if the setup token has expired, run claude setup-token and replace services/claude-code/token in sops" >&2
+      exit "$status"
+    '')
+  ];
 
   # claude-code itself comes from the claude-code-nix overlay, applied by
   # this feature's nixos/darwin modules (see default.nix) via the system

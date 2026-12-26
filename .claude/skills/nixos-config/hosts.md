@@ -1,19 +1,12 @@
 # Hosts
 
+<!-- names: hosts/personal/* hosts/servers/* .github/workflows/* -->
+
 The attribute name is what goes after `#` in a flake reference, for
-example `.#nixosConfigurations.thevault`.
-
-| Attribute | Kind | System | Profiles (system / home) |
-|---|---|---|---|
-| `gibson` | `nixos` | x86_64-linux | base, personal, desktop / common, personal, desktop |
-| `macbook` | `darwin` | aarch64-darwin | base, personal, desktop / common, personal, darwin |
-| `attic` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
-| `thevault` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
-| `ca` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
-| `webstandby` | `nixos-minimal` | x86_64-linux | base, lxc-server / none |
-| `webserver` | `nixos-minimal` | aarch64-linux | base, pi-server / none |
-
-A `nixos-minimal` host gets neither sops-nix nor Home Manager.
+example `.#nixosConfigurations.thevault`. Each host's `default.nix`, in
+`hosts/<class>/<host>/`, gives its kind, system and profiles. A
+`nixos-minimal` host, which every server is, gets neither sops-nix nor
+Home Manager.
 
 Each section lists the problems a host has had, taken from past fix
 commits. Search `git log --grep` for the details before re-debugging one.
@@ -22,23 +15,24 @@ commits. Search `git log --grep` for the details before re-debugging one.
 
 My main desktop PC.
 
-- linux-zen kernel (`hardware-configuration.nix`), NVIDIA on the production
-  driver branch (`features/hardware/nvidia`), SteelSeries mouse, BenQ EX2780Q
-  Primary Monitor, and 2 side monitors: BenQ GL2460 + Ancor VG248. Speaker
-  configuration is in `speakers.nix`.
-- Disk is LUKS2, then LVM, with a 32G swap volume that also holds the
-  hibernation image (`disko.nix`). The games disk is optional at boot.
-- Hyprland desktop with HDR, monitors as described and OpenRGB controlled case
-  lighting (`rgb.nix`).
+- linux-zen kernel (`hosts/personal/gibson/hardware-configuration.nix`),
+  NVIDIA on the production driver branch (`features/hardware/nvidia`),
+  SteelSeries mouse, a BenQ EX2780Q as the main monitor, and BenQ GL2460
+  and Ancor VG248 side monitors.
+- Disk is LUKS2, then LVM, with a swap volume that also holds the
+  hibernation image (`hosts/personal/gibson/disko.nix`). The games disk is
+  optional at boot.
+- Hyprland desktop with HDR. The lighting is in
+  `hosts/personal/gibson/rgb.nix` and the speakers' tuning in
+  `hosts/personal/gibson/speakers.nix`.
 - A new `home.sessionVariables` entry only reaches terminals after a fresh
   login. Hyprland's startup copies the login environment into the systemd
   user session, including home-manager's `__HM_SESS_VARS_SOURCED` marker,
-  so every terminal skips `hm-session-vars.sh`. The macbook doesn't have
+  so every terminal skips the variables. The macbook doesn't have
   this, as its terminals start from launchd with a clean environment.
   Anything that must work right after a switch should take its value from
-  Nix directly, as `commit-msg` does with its token path.
-- Backups handled with restic to a networked backup host (`backup.nix`).
-- Nix builds are capped at 4 jobs of 4 cores, as per the CPU.
+  Nix directly, as `claude-unattended` does with its token path.
+- Backs up with restic to backupServer (`hosts/personal/gibson/backup.nix`).
 - A rebuild after a flake.lock update shows around 500 builds even when CI
   has pushed everything to attic. They're small config files and wrappers
   marked `allowSubstitutes = false`, which Nix makes locally rather than
@@ -65,7 +59,7 @@ Past problems:
   kernel on NVIDIA 620 (2026-12-26). The signs in `journalctl -k` are
   `intermapRegisterDmaMapping: Failed to insert new mapping node` and a
   crash in `btreeUnlink`. `features/hardware/nvidia` patches the open
-  module for it, tracked in its `_overlay-entries.nix`.
+  module for it, tracked as `nvidia-open-dma-mapping`.
 
 ## macbook
 
@@ -74,10 +68,10 @@ M2 MacBook Air on nix-darwin.
 - Runs a `linux-builder` VM for Linux builds, started by hand with
   `linux-builder start`.
 - qutebrowser's Qt stack is pinned to the last nixpkgs whose QtWebEngine is
-  cached for darwin (the `nixpkgs-qtwebengine` input), tracked in
-  `overlays/overlay-entries.nix`.
+  cached for darwin (the `nixpkgs-qtwebengine` input), tracked as
+  `qtwebengine`.
 - Dock entries are managed declaratively and pinned by store path.
-- `~/Sync` links into iCloud Drive (`CloudDocs/Sync`). The macbook only
+- `~/Sync` links to the Sync folder in iCloud Drive. The macbook only
   receives that folder from syncMaster over Syncthing.
 - App Store apps come back with `app-store-restore`. iPad apps and apps
   from vendors (Claude, the game launchers, Yubico Authenticator) go back by
@@ -87,21 +81,19 @@ M2 MacBook Air on nix-darwin.
   sends links to an old build that lacks the macbook overlay's patches.
 - macOS was installed at the factory (13.0, November 2022) and has only
   been upgraded since; it was on 27.3 in December 2026.
-- Backups handled with restic to the same rest-server as gibson
-  (`backup.nix`), tried hourly by launchd and run once a day when at
-  home. They run through `/usr/local/libexec/restic-backup-shell`, a
-  small root-only launcher that holds the Full Disk Access grant; without
-  it restic exits 3 and the job notifies "Backup incomplete". A copy of
-  `/bin/bash` can't do this job: macOS's launch constraints kill Apple's
-  binaries run from anywhere else (OS_REASON_CODESIGNING). The bootstrap
-  README's macbook restore hasn't been run end to end yet.
-- The macbook's restic is patched (`overlays/overlay-entries.nix`) to skip
-  the `com.apple.data-container-personality` attribute. macOS puts a
-  3-5 MB plist in it on every folder in `~/Library/Containers`, and restic
-  keeps attributes in the directory's tree blob, which is never split. The
-  Containers tree reached 513 MiB, and backupServer's offsite copy was
-  killed for lack of memory each time it reached it. Look for blobs that
-  size with `restic cat index` if a copy or prune runs out of memory.
+- Backs up with restic to backupServer, like gibson
+  (`hosts/personal/macbook/backup.nix`). It runs through
+  `/usr/local/libexec/restic-backup-shell`, which holds the Full Disk
+  Access grant; without the grant restic exits 3 and the job notifies
+  "Backup incomplete". `features/services/restic-backup/_darwin.nix` says
+  why a copy of `/bin/bash` can't do that job.
+- As of 2026-12-17, the bootstrap README's macbook restore hasn't been run
+  end to end.
+- restic is patched to skip an attribute that macOS sets on every folder in
+  `~/Library/Containers`, tracked as `restic`. It made one tree blob reach
+  513 MiB, and backupServer's offsite copy ran out of memory on it. Look
+  for blobs that size with `restic cat index` if a copy or prune runs out
+  of memory.
 
 ## attic, thevault, ca and webstandby
 
@@ -111,112 +103,78 @@ fetch the private `nix-secrets` input.
 
 - `attic` is the binary cache that CI and the personal hosts push to. It
   runs Tailscale only so GitHub Actions runners can reach the cache. The
-  servers fetch from its address on 8080, as their VLANs can't reach
-  haproxy, so a new server needs adding to the allowlist in
+  servers' VLANs can't reach haproxy, so they fetch from its address, and
+  a new server needs adding to the allowlist in
   `features/servers/attic-server`.
-- `thevault` runs Vaultwarden and a Zabbix agent. Its env file is placed
-  outside the store by `bootstrap/servers/thevault.sh`.
-- `ca` runs step-ca, the private ACME CA, on the mgmt VLAN. Its
-  intermediate's key and password are placed outside the store by
-  `bootstrap/servers/ca.sh`. Its public certificates are in
-  `hosts/servers/ca/pki/`. The CA's policy allows
-  only one-level `*.home.arpa` names: `a.b.home.arpa` is refused.
+- `thevault` runs Vaultwarden.
+- `ca` runs step-ca, the private ACME CA, on the mgmt VLAN. Its policy
+  allows only one-level `*.home.arpa` names: `a.b.home.arpa` is refused.
 - `webstandby` is the standby reverse proxy behind haproxy on the router,
-  which prefers `webserver` (a Pi, see below). The sites live in
-  `features/servers/web-proxy`, which both take. Each proxy orders its
-  own certificates by HTTP-01, and since haproxy sends the CA's check to
-  whichever proxy is up, a proxy without the token fetches it from its
-  peer on 8081. haproxy can reach the proxies on 8080 and 8443 with the
-  PROXY protocol; 80 and 443 stay plain for theMonitor and direct tests.
+  which prefers `webserver` (a Pi, see below). Both take the sites from
+  `features/servers/web-proxy`, which explains the ports and how the two
+  share certificate challenges.
 - All four keep `system.stateVersion = "25.05"` from the install image.
   Don't bump it.
-- Each one's Proxmox firewall file (`/etc/pve/firewall/<vmid>.fw`) is
-  generated from its config (`system.build.proxmoxFirewall`: `ipfilter`
-  on its address, plus its firewall rules) and written by
-  `bootstrap/deploy.sh` after a switch. It's a second layer the container
-  can't switch off. `cluster.fw`, `host.fw` and the non-NixOS guests'
-  files are still kept by hand.
+- Each one's Proxmox firewall file is generated from its config
+  (`features/servers/proxmox-lxc-server`) and written by
+  `bootstrap/deploy.sh`. `cluster.fw`, `host.fw` and the non-NixOS guests'
+  files are kept by hand.
 - To consider later: managing the Proxmox layer itself as code with
   OpenTofu and the bpg/proxmox provider: containers, VLAN tags,
   `cluster.fw` and every guest's firewall. That would cover creating a
   container too, which is still done by hand from the lxc-staging image.
   Decided on 2026-12-21 to generate only the NixOS guests' firewall files
   for now.
-- What every server shares (static address on eth0, SSH for the deploy
-  hosts, garbage collection for small disks) is
-  `features/servers/server-base`, set with `features.servers.base.*`.
-  Each server also reports the system it's running on port 9180, to the
-  deploy hosts only, and `.githooks/post-merge` compares that with what
-  main builds. A new server that `bootstrap/servers/<host>.sh` delivers
-  secrets to needs `base.hasSecrets = true`, or a changed secret won't
-  show up as a server that's behind.
-  `proxmox-lxc-server` adds the container parts (`vmid`, the Proxmox
-  firewall file), and `raspberry-pi-server` the Pi parts.
+- What every server shares is `features/servers/server-base`, set with
+  `features.servers.base.*`. A new server whose
+  `bootstrap/servers/<host>.sh` delivers secrets needs
+  `base.hasSecrets = true`, or a changed secret won't show up as a server
+  that's behind.
 
 ## Raspberry Pi servers
 
-`webserver` (Pi 5, 1 GB) is the primary reverse proxy, replacing a Pi 2B, and
-one of AdGuard's two DNS resolvers (`features/servers/unbound-resolver`).
-The other resolver is a non-NixOS container that could take the same
-feature later. It stays off Proxmox so sites and DNS survive an outage
-there. unbound doesn't know `home.arpa`, so the host itself must keep
-using AdGuard for DNS, or it can't find the CA. It isn't a Proxmox
-guest, so PBS doesn't back it up: restic does, to the old Pi's repository
-on backupServer. `ups-client` shuts it down when nexus says the UPS is
-running out. `bootstrap/servers/webserver.sh` delivers both passwords.
+`webserver` (Pi 5, 1 GB) is the primary reverse proxy and one of AdGuard's
+two DNS resolvers (`features/servers/unbound-resolver`). It stays off
+Proxmox so sites and DNS survive an outage there, which also means PBS
+doesn't back it up: restic does. The other resolver is a non-NixOS
+container that could take the same feature later. `ups-client` shuts the Pi
+down when nexus says the UPS is running out.
 
-Pi servers use the `pi-server` profile
-(`features/servers/raspberry-pi-server`), which boots from an SD card
-through nixpkgs' own aarch64 SD image, with the mainline
-kernel and U-Boot. Pinned nixpkgs needs to be newer than 26.05 for the
-Pi 5's boot files. That covers the 64-bit Pis (3, 4, 5 and
-their variants), not the 32-bit 2B or Zero.
+`features/servers/raspberry-pi-server` covers the 64-bit Pis (3, 4, 5 and
+their variants), not the 32-bit 2B or Zero, and needs a nixpkgs newer than
+26.05 for the Pi 5's boot files.
 
-- A new Pi starts from `hosts/images/pi-staging` at 192.168.20.150, the
-  same staging address as lxc-staging, and takes its first deploy there.
-- Build aarch64 on the MacBook's linux-builder (native) or on gibson
-  (emulated through `boot.binfmt.emulatedSystems`).
-- NixOS never updates the Pi's bootloader EEPROM: use Raspberry Pi
-  Imager's bootloader image for that.
-- The mainline kernel (as of 7.3) doesn't describe the Pi 5's temperature
-  sensor or fan, so `raspberry-pi-server` adds them with a device tree
-  overlay (`pi5-fan.dts`): the fan comes on at 60C and stops at 50C. It's
-  on or off only, as the Pi 5's PWM has no mainline driver.
-- A Pi's clock doesn't survive a power cut, and the service VLAN can't
-  reach time servers on the internet, so Pis take the time from the
-  router. With a wrong clock, unbound's DNSSEC and ACME both fail.
-- The Pi 5's Ethernet (on its RP1 chip) works with the mainline kernel:
-  pi-staging answered on the network on 2026-12-23. If a later kernel
-  breaks it, the fallback is the nvmd/nixos-raspberrypi flake, which uses
-  the Raspberry Pi kernel.
-- That Ethernet's driver (`macb`) can stop sending for 5 seconds or more
-  while the link stays up. On 2026-12-23 it showed as short haproxy
-  `Layer4 timeout` alerts for webserver, with nothing in nginx's log, as
-  `/health` requests aren't logged. The sign is `transmit queue 0 timed
-  out` in `journalctl -k`. Large TSO frames set it off, so
-  `raspberry-pi-server` turns off TSO, GSO and scatter-gather, tracked in
-  its `_overlay-entries.nix`. Udev applies that at boot, so reboot after
-  the first deploy that has it. If the stalls continue with the offloads
-  off, the next step is patching the kernel with the macb fixes from
-  raspberrypi/linux's rpi-6.18.y branch.
+- A new Pi starts from `hosts/images/pi-staging`, which says how to build
+  the image and update the Pi's bootloader. NixOS never updates that.
+- A Pi's clock doesn't survive a power cut. With a wrong clock, unbound's
+  DNSSEC and ACME both fail.
+- The mainline kernel needs help with the Pi 5's fan, which is on or off
+  only (`features/servers/raspberry-pi-server/pi5-fan.dts`).
+- The Pi 5's Ethernet can stop sending for 5 seconds or more while the link
+  stays up, worked around by turning its offloads off, tracked as
+  `macb-offloads`. It showed as short haproxy `Layer4 timeout` alerts for
+  webserver, with nothing in nginx's log, as `/health` requests aren't
+  logged. The sign is `transmit queue 0 timed out` in `journalctl -k`.
+  Udev applies the workaround at boot, so reboot after the first deploy
+  that has it. If the stalls continue, the next step is patching the
+  kernel with the macb fixes from raspberrypi/linux's rpi-6.18.y branch.
+- If a later kernel breaks that Ethernet altogether, the fallback is the
+  nvmd/nixos-raspberrypi flake, which uses the Raspberry Pi kernel.
 
 ## CI
 
-- `ci-checks.yml` runs statix, the hook checks, `nix flake check` and the
-  macbook eval on pull requests and pushes to main that touch relevant
-  files.
-- `ci-full-build.yml` builds the hosts on pull requests that change
-  flake.lock, or when run by hand with `force_full_build`, and pushes the
-  results to attic. It finds the servers in `hosts/servers` by itself, and
-  builds the Pi ones on an ARM runner. Other changes are only evaluated by
-  `ci-checks.yml`.
-  On the weekly flake.lock PR it also posts gibson's and the macbook's
-  `nvd-summary` closure diffs as one comment.
+- `ci-checks.yml` runs the hook checks, `nix flake check` and the macbook
+  eval on pull requests and pushes to main.
+- `ci-full-build.yml` builds the hosts and pushes them to attic, only when
+  flake.lock changes or when run by hand with `force_full_build`. It finds
+  the servers in `hosts/servers/` by itself. On the weekly flake.lock PR it
+  also posts gibson's and the macbook's `nvd-summary` closure diffs.
 - `update-flake-lock.yaml` opens a flake.lock update every Saturday. Its
   `release-bump` job opens a PR moving `nixpkgs-stable` to a new NixOS
   release, and rebuilds that PR from main whenever main's flake.lock
-  changes while it's open. Resolve a conflicted flake.lock by redoing the
-  bump on main, never by hand.
-- `audit-overlays.yaml` checks whether temporary overlays, and other
-  workarounds tracked with `trackingOnly`, are still needed, on pull
-  requests that change flake.lock.
+  changes. Resolve a conflicted flake.lock by redoing the bump on main,
+  never by hand.
+- `audit-overlays.yaml` checks whether tracked workarounds are still
+  needed, on pull requests that change flake.lock.
+- `credential-expiry.yml` opens an issue before a CI credential, or the
+  Claude token that `claude-unattended` uses, expires.

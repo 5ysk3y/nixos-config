@@ -17,7 +17,7 @@ scope without building anything.
 
 ```bash
 base=$(git merge-base origin/main HEAD)
-for h in gibson attic ca thevault webserver webstandby; do
+for h in gibson $(ls hosts/servers); do
   a=$(nix eval --raw "git+file://$PWD?rev=$base#nixosConfigurations.$h.config.system.build.toplevel.drvPath")
   b=$(nix eval --raw ".#nixosConfigurations.$h.config.system.build.toplevel.drvPath")
   [ "$a" = "$b" ] && echo "$h unchanged" || echo "$h changed"

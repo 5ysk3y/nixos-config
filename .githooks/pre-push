@@ -42,6 +42,35 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/flake-key.sh"
 unset $(git rev-parse --local-env-vars)
 cd "$root"
 
+# CI fails while Claude's notes are behind the repo, so offer to bring them
+# up to date first
+for commit in ${commits[@]+"${commits[@]}"}; do
+  git cat-file -e "$commit:.githooks/lib/notes.sh" 2>/dev/null || continue
+  echo "Checking Claude's notes on ${commit:0:7} …"
+  if report=$("$(dirname "${BASH_SOURCE[0]}")/lib/notes.sh" check "$commit"); then
+    echo "$report"
+    continue
+  fi
+  echo "$report"
+  [ -z "${CLAUDECODE:-}" ] || exit 1
+  if [ "$commit" = "$(git rev-parse HEAD)" ] && { : </dev/tty; } 2>/dev/null; then
+    printf 'Have Claude go through these notes now? [Y/n] ' >/dev/tty
+    answer=""
+    read -r answer </dev/tty || true
+    case "$answer" in
+      n | N) ;;
+      *)
+        if .githooks/lib/notes.sh update </dev/null; then
+          echo "Not pushed. Look over the changes with git diff HEAD -- .claude, then commit and push."
+        else
+          echo "Not pushed, as Claude couldn't finish. Push again and answer n to leave the notes for now."
+        fi
+        exit 1
+        ;;
+    esac
+  fi
+done
+
 # Evaluate this platform's whole system, not just pkgs, so module and
 # option errors show up before CI does.
 case "$(uname -s)" in

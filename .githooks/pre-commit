@@ -52,6 +52,23 @@ bash "$(git rev-parse --show-toplevel)/.githooks/lib/shellcheck.sh" --cached
 echo "Actionlint"
 bash "$(git rev-parse --show-toplevel)/.githooks/lib/actionlint.sh" --cached
 
+# Last of the quick checks, as formatting above can change what's staged.
+# Only a commit Claude makes has to bring the notes up to date first. Mine
+# only get a warning, and pre-push offers to have Claude do it. Branches from
+# before the check don't have the script.
+notes="$(git rev-parse --show-toplevel)/.githooks/lib/notes.sh"
+if [ -x "$notes" ]; then
+  echo "Claude's notes"
+  if report=$("$notes" check --cached); then
+    echo "$report"
+  elif [ -n "${CLAUDECODE:-}" ]; then
+    echo "$report" >&2
+    exit 1
+  else
+    echo "  This change leaves some of Claude's notes behind. pre-push will offer to fix them."
+  fi
+fi
+
 # ── Overlay audit liveness check ────────────────────────────────────────────
 # Each overlay-entries.nix (a host's, or a feature's _overlay-entries.nix)
 # holds both the overrides and their audit metadata. When one is staged,

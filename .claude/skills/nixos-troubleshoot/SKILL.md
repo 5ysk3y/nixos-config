@@ -1,6 +1,6 @@
 ---
 name: nixos-troubleshoot
-description: Diagnose a problem on one of my machines built from nixos-config (gibson, macbook, attic, ca, thevault, webserver, webstandby), such as a failed service, a broken boot, a regression after a switch or flake.lock update, or a desktop, display, audio or wake issue. Use when something on these systems misbehaves or a build or switch fails.
+description: Diagnose a problem on one of my machines built from nixos-config (gibson, the macbook or a server), such as a failed service, a broken boot, a regression after a switch or flake.lock update, or a desktop, display, audio or wake issue. Use when something on these systems misbehaves or a build or switch fails.
 ---
 
 # Troubleshooting my hosts
@@ -52,8 +52,7 @@ finds the earlier fix.
   check a theory. Ask for that to be checked instead if required.
 - Waking from suspend or hibernate on gibson resets hardware state that
   services set at boot. When a problem appears only after a wake, look at
-  the units ordered after the sleep targets in
-  `hosts/personal/gibson/system.nix`.
+  the units that `git grep -E 'sleepTargets|sleep\.target'` finds.
 - A backup whose `check` sits waiting on a lock usually has a stale lock
   left by a manual command, not a stuck job. A `restic-<name>` command
   piped into something that stops reading early, such as `head`, is

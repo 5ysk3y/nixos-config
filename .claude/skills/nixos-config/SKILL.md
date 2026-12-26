@@ -14,6 +14,8 @@ For what each host is and the problems each has had, read
 
 ## Layout
 
+<!-- names: */ -->
+
 | Path | Holds |
 |---|---|
 | `flake.nix` | Inputs, and the only place top-level directories are named |
@@ -25,6 +27,7 @@ For what each host is and the problems each has had, read
 | `pkgs/` | Custom packages, such as `nvd-summary` and `nix-build-system` |
 | `.githooks/` | pre-commit, commit-msg and pre-push hooks, with checks in `lib/`, and post-merge, which offers to deploy the servers when one isn't running what main builds |
 | `.github/` | CI workflows, actions and scripts, Dependabot and gitleaks config, and the commit message template |
+| `.claude/` | These notes, and `notes.lock`, which records what they were last checked against |
 | `bootstrap/` | Install checklists for gibson and the macbook, and `deploy.sh` with a script per server |
 
 ## Rules the checks enforce
@@ -55,7 +58,7 @@ For what each host is and the problems each has had, read
 - A temporary overlay lives in an `_overlay-entries.nix` as a `tracked`
   entry with audit metadata (`strategy`, `evalAttr`, `systems`,
   `evalHosts`, `trackingPRs`, `notes`). Read
-  `hosts/personal/gibson/overlays/overlay-entries.nix` for the convention
+  `overlay-entries.nix` in `hosts/personal/gibson/overlays/` for the convention
   before adding one. A temporary workaround that isn't an overlay, such as
   a setting in a feature's module, is tracked the same way with
   `trackingOnly = true` and no `overlay`.
@@ -75,8 +78,8 @@ nix flake check --no-write-lock-file --all-systems
 
 `nix flake check` evaluates the NixOS hosts, servers included, but skips
 darwin configurations, so evaluate the macbook separately whenever a
-change can reach it. Statix, the `../` check, the parse check, shellcheck and
-actionlint run in `.githooks/pre-commit`, and each one has a script under
+change can reach it. The other checks, such as statix and shellcheck,
+run in `.githooks/pre-commit`, and most have a script under
 `.githooks/lib/`.
 
 When writing or changing a hook script:
@@ -89,7 +92,7 @@ When writing or changing a hook script:
 - Test a hook by making a real commit from a worktree, with
   `git -c core.hooksPath="$PWD/.githooks" commit`, not only by running
   its script directly. `core.hooksPath` points at the main checkout's
-  `.githooks`, so a fix there doesn't run from a worktree until it's
+  `.githooks/`, so a fix there only runs from a worktree once it's
   merged and pulled.
 
 Never run `nixos-rebuild switch` or `darwin-rebuild switch`, and never
@@ -107,10 +110,21 @@ input:
 nix eval --raw --impure --expr '(builtins.getFlake "git+file://'"$PWD"'").inputs.home-manager.outPath'
 ```
 
-## Keeping this knowledge current
+## Keeping these notes current
 
-These skills are how sessions on every machine, and in the cloud, share
-what is known about this repo. When a session learns something durable,
-such as a host quirk, the cause of a bug or a convention, propose adding it
-to [hosts.md](hosts.md) or the relevant skill in the same change, rather
-than keeping it only in that machine's memory.
+These notes are how sessions on every machine, and in the cloud, share what
+is known about this repo. When a session learns something durable, such as a
+host quirk or the cause of a bug, add it here in the same change.
+
+`.githooks/lib/notes.sh` finds the notes a change has left behind, and
+explains the rules at the top. A commit you make only goes through once
+you've dealt with them:
+
+- Read each note it lists against the diff it gives. Correct what's no
+  longer true, and only then record the path with `notes.sh checked`.
+- Name the file a note is about in backticks, as narrowly as you can. That
+  link is what brings the note back when the file changes.
+- Write "tracked as" and the entry's id in a note about a temporary
+  workaround, so it has to go when the workaround does.
+- Don't repeat what the code or its comments say. Keep the reasons, the
+  history and what can't be seen from the repo.
