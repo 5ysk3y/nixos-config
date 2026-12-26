@@ -57,6 +57,7 @@
         unixAuth = false;
       };
     };
+    # hyprshutdown --vt runs `sudo -n chvt` once the session has closed
     sudo.extraRules = [
       {
         users = [ config.infra.host.username ];

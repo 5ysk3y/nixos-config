@@ -9,7 +9,6 @@ let
 
   sddm-astronaut = pkgs.sddm-astronaut.override (
     lib.optionalAttrs (cfg.theme != null) { embeddedTheme = cfg.theme; }
-    // lib.optionalAttrs (cfg.themeConfig != { }) { inherit (cfg) themeConfig; }
   );
 in
 {
@@ -18,11 +17,6 @@ in
       type = lib.types.nullOr lib.types.str;
       default = null;
       description = "sddm-astronaut-theme package variant to build; null defers to the package's own default.";
-    };
-    themeConfig = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
-      default = { };
-      description = "Attrset of sddm-astronaut-theme config.conf key/value overrides (e.g. HeaderTextColor, Background), passed through to the package's themeConfig override.";
     };
     kwinOutputConfig = lib.mkOption {
       type = lib.types.nullOr lib.types.path;

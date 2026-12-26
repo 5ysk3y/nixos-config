@@ -5,6 +5,8 @@
   ...
 }:
 let
+  cfg = config.features.home.hyprland;
+
   # Turn the displays back on only once Hyprland has the seat again. After
   # hibernate, logind hands the DRM device back to Hyprland a moment after
   # PrepareForSleep(false). A DPMS commit (or a wtype keypress, which
@@ -33,8 +35,6 @@ let
         sleep 2
       fi
     '';
-  cfg = config.features.home.hyprland;
-
   # The NVIDIA driver doesn't resend an output's HDR metadata after DPMS:
   # Hyprland and aquamarine recommit the same metadata, the driver sees
   # nothing new, and the monitor gets a BT.2020 signal without PQ metadata
@@ -117,7 +117,7 @@ let
   # anything holding off sleep (./_keep-awake.nix), and sleeps once nothing
   # does, so music that stops an hour into an idle spell still lets the PC
   # sleep. The listener's on-resume stops it on any input.
-  keepAwake = lib.getExe config.features.home.hyprland.keepAwake.package;
+  keepAwake = lib.getExe cfg.keepAwake.package;
   idleSleepWhenFree = pkgs.writeShellScript "hypr-idle-sleep-when-free" ''
     last=
     while reasons=$(${keepAwake} blockers); do

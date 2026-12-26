@@ -11,7 +11,6 @@
   };
 
   config = {
-
     # The host's own monitors, binds and rules, loaded by the shared config
     xdg.configFile."hypr/hyprland-host.lua".source = config.features.home.hyprland.luaConfig;
 
@@ -45,12 +44,8 @@
 
         hl.config({
           input = {
-            kb_file = "",
             kb_layout = "us",
-            kb_variant = "",
-            kb_model = "",
             kb_options = "caps:escape",
-            kb_rules = "",
             follow_mouse = 1,
 
             touchpad = {
