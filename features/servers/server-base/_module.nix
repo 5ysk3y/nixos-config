@@ -37,12 +37,6 @@ in
         every VLAN reaches it there, so this doesn't follow the gateway.
       '';
     };
-    rootAuthorizedKeys = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = config.features.system.sshKeys.yubikeys;
-      defaultText = lib.literalExpression "config.features.system.sshKeys.yubikeys";
-      description = "Keys allowed to SSH in as root: what bootstrap/deploy.sh connects with.";
-    };
     sshAllowedSources = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
@@ -122,7 +116,8 @@ in
       };
     };
 
-    users.users.root.openssh.authorizedKeys.keys = cfg.rootAuthorizedKeys;
+    # What bootstrap/deploy.sh connects with
+    users.users.root.openssh.authorizedKeys.keys = config.features.system.sshKeys.yubikeys;
 
     environment.systemPackages = with pkgs; [
       vim

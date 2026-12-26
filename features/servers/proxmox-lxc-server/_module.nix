@@ -7,16 +7,18 @@
   ...
 }:
 let
-  cfg = config.features.servers.proxmox;
   server = config.features.servers.base;
 
   # The text of the container's Proxmox firewall file, which Proxmox enforces on
   # the container's network port, where root inside the container can't
   # turn it off. It mirrors this config's own firewall, and adds ipfilter:
-  # the container may only send from its own address.
+  # the container may only send from its own address. The machines that may
+  # SSH in can reach anything on the container as far as Proxmox is
+  # concerned, though its own firewall still applies.
   proxmoxFirewall =
     let
       fw = config.networking.firewall;
+      theMonitor = "192.168.10.3"; # pings the container for Zabbix
       sources = list: lib.concatStringsSep "," (lib.unique list);
       allowlist =
         proto:
@@ -49,8 +51,8 @@ let
 
       [RULES]
 
-      IN ACCEPT -source ${sources cfg.firewall.adminSources} -log nolog # admin hosts: everything
-      IN Ping(ACCEPT) -source ${sources cfg.firewall.pingSources} -log nolog # ping checks
+      IN ACCEPT -source ${sources server.sshAllowedSources} -log nolog # admin hosts: everything
+      IN Ping(ACCEPT) -source ${theMonitor} -log nolog # ping checks
       ${lib.concatLines (allowlistRules ++ openRules)}
     '';
 in
@@ -59,30 +61,15 @@ in
     "${modulesPath}/virtualisation/proxmox-lxc.nix"
   ];
 
-  options.features.servers.proxmox = {
-    vmid = lib.mkOption {
-      type = lib.types.nullOr lib.types.ints.positive;
-      default = null;
-      example = 111;
-      description = ''
-        The container's ID in Proxmox. bootstrap/deploy.sh writes the
-        container's Proxmox firewall file (/etc/pve/firewall/<vmid>.fw)
-        when it's set.
-      '';
-    };
-    firewall = {
-      adminSources = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = server.sshAllowedSources;
-        defaultText = lib.literalExpression "config.features.servers.base.sshAllowedSources";
-        description = "Hosts Proxmox's firewall lets reach anything on the container. The container's own firewall still applies.";
-      };
-      pingSources = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ "192.168.10.3" ];
-        description = "Hosts allowed to ping the container: theMonitor, for Zabbix's ping check.";
-      };
-    };
+  options.features.servers.proxmox.vmid = lib.mkOption {
+    type = lib.types.nullOr lib.types.ints.positive;
+    default = null;
+    example = 111;
+    description = ''
+      The container's ID in Proxmox. bootstrap/deploy.sh writes the
+      container's Proxmox firewall file (/etc/pve/firewall/<vmid>.fw)
+      when it's set.
+    '';
   };
 
   config = {
