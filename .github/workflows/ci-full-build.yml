@@ -140,11 +140,22 @@ jobs:
             push-timeout: 15
             nvd-label: hosts/personal/macbook
           # The servers track the same nixpkgs as gibson. Their closures
-          # are small and mostly come from cache.nixos.org.
+          # are small and mostly come from cache.nixos.org. With no hosts
+          # named, an entry builds every host in hosts/servers that its
+          # runner's platform can, so a new server needs no change here.
           - name: servers
             runner: ubuntu-latest
             config: nixosConfigurations
-            hosts: attic thevault ca
+            hosts: ''
+            free-disk: false
+            nix-config: max-silent-time = 2700
+            build-timeout: 60
+            push-timeout: 15
+            nvd-label: ''
+          - name: servers-arm
+            runner: ubuntu-24.04-arm
+            config: nixosConfigurations
+            hosts: ''
             free-disk: false
             nix-config: max-silent-time = 2700
             build-timeout: 60
@@ -176,6 +187,30 @@ jobs:
       - uses: ./.github/actions/private-flake-access
         with:
           ssh-private-key: ${{ secrets.CI_GITHUB_SSH_KEY }}
+      - name: Pick the hosts to build
+        id: hosts
+        env:
+          CONFIG: ${{ matrix.config }}
+          HOSTS: ${{ matrix.hosts }}
+        run: |
+          set -euo pipefail
+          if [ -z "$HOSTS" ]; then
+            system="$(nix config show system)"
+            for dir in hosts/servers/*/; do
+              host="$(basename "$dir")"
+              host_system="$(nix eval --raw --no-write-lock-file \
+                ".#${CONFIG}.${host}.pkgs.stdenv.hostPlatform.system")"
+              if [ "$host_system" = "$system" ]; then
+                HOSTS="${HOSTS:+$HOSTS }$host"
+              fi
+            done
+            if [ -z "$HOSTS" ]; then
+              echo "::error::no host in hosts/servers is $system"
+              exit 1
+            fi
+          fi
+          echo "Building: $HOSTS"
+          echo "hosts=$HOSTS" >> "$GITHUB_OUTPUT"
       # One attempt: Nix keeps no record of failed builds, so a retry
       # rebuilds a broken derivation from scratch and doubles the wait for
       # a red result. --keep-going builds everything that doesn't depend on
@@ -186,7 +221,7 @@ jobs:
         timeout-minutes: ${{ matrix.build-timeout }}
         env:
           CONFIG: ${{ matrix.config }}
-          HOSTS: ${{ matrix.hosts }}
+          HOSTS: ${{ steps.hosts.outputs.hosts }}
         run: |
           set -euo pipefail
           installables=""
@@ -205,7 +240,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
         env:
-          HOSTS: ${{ matrix.hosts }}
+          HOSTS: ${{ steps.hosts.outputs.hosts }}
         # Run with nixpkgs' bash, gawk and jq, not the runner's: macOS ships
         # bash 3.2 (no mapfile) and BSD awk. Pinning them keeps both runners alike.
         run: |
