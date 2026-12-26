@@ -1,11 +1,21 @@
 {
+  config,
   lib,
   pkgs,
   ...
 }:
 
 {
-  nix = {
+  options.features.system.homeCacheUrl = lib.mkOption {
+    type = lib.types.str;
+    default = "https://attic.home.arpa/home-cache";
+    description = ''
+      Where this machine reaches attic's cache. The servers use attic's own
+      address (features/servers/server-base).
+    '';
+  };
+
+  config.nix = {
     # Every host is built from this flake, so there are no channels to
     # keep. Without them NIX_PATH holds only nixpkgs=flake:nixpkgs, and
     # <nixpkgs> resolves through the flake registry.
@@ -24,7 +34,7 @@
       # list by default
       substituters = [
         "https://nix-community.cachix.org"
-        "https://attic.home.arpa/home-cache"
+        config.features.system.homeCacheUrl
       ];
       trusted-public-keys = [
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="

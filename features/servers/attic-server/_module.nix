@@ -18,6 +18,8 @@
         "attic.home.arpa"
         "attic.taileda465.ts.net"
         "attic.taileda465.ts.net:8080"
+        # The other servers, which use its address
+        "${config.features.servers.base.address}:8080"
       ];
       database.url = "sqlite:///var/lib/atticd/server.db?mode=rwc";
       storage = {
@@ -60,11 +62,15 @@
     8080
   ];
 
-  # Explicit allowlist for the plain-HTTP :8080 API (the reverse
-  # proxies on the service VLAN) — everything else is denied.
+  # Explicit allowlist for the plain-HTTP :8080 API — everything else is
+  # denied. The reverse proxies serve it as attic.home.arpa, and every
+  # server fetches from it (homeCacheUrl in features/servers/server-base),
+  # so a new server needs adding here.
   features.system.firewallAllowlist."8080" = [
-    "192.168.20.5"
-    "192.168.20.7"
+    "192.168.20.5" # webServer
+    "192.168.20.7" # webstandby
+    "192.168.20.9" # theVault
+    "192.168.10.230" # ca
   ];
 
   environment.systemPackages = [
