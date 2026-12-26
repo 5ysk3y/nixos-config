@@ -1,5 +1,11 @@
 # <type>(<scope>): <summary>
-#   type:  feat fix refactor chore docs test revert
+#   type:  feat      something new it can do
+#          fix       something that was broken or wrong now works
+#          refactor  the same behaviour, arranged better
+#          chore     upkeep: updates, and removing what is not used
+#          docs      only comments, READMEs or skills
+#          test      only tests or checks
+#          revert    undoes an earlier commit
 #   scope: the host, the features/ directory, or the repo area
 #          (flake, ci, bootstrap, pkgs, githooks); leave it out if none fits
 #   imperative, lowercase start, no full stop; aim for <= 65 chars,
@@ -9,8 +15,8 @@
 
 # Why:
 #   What's wrong or missing without this change, in the present tense,
-#   then what the change does about it. A sentence for a small fix, a
-#   short paragraph for a design change.
+#   then what the change does about it. It should make sense by itself,
+#   without the diff.
 
 # What:
 #   Only what Why doesn't cover, such as side fixes. One bullet per

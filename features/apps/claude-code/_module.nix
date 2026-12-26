@@ -138,64 +138,61 @@ in
       rules.commit-messages = ''
         # Commit messages and PR descriptions
 
-        These are my commits in my own repos. Whoever reads them later
-        knows the repo, so write the way I would: plain and direct, "I"
-        and "my" where they fit, and only as long as the change needs. PR
+        These are my commits in my own repos. I read them months later to
+        find out why I did something, so a message has to make sense by
+        itself, without the diff. Write it the way I'd explain the change
+        to a friend who knows the repo: whole sentences that follow on from
+        each other, in plain words, with "I" and "my" where they fit. PR
         descriptions follow the same style.
 
         ## Subject
 
-        type(scope): summary, as the repo's commit template sets out. The
-        summary says what the change does, in the imperative and starting
-        lowercase: "stop the fans showing rainbow RGB on wake". Keep it to
-        65 characters where you can and 72 at most, as GitHub adds the PR
-        number when it merges.
+        type(scope): summary. The repo's commit template says when to use
+        each type: pick it by what the change does, not by the files it
+        touches. The summary says what the change does, in the imperative
+        and starting lowercase: "stop the fans showing rainbow RGB on wake".
+        Keep it to 65 characters where you can and 72 at most, as GitHub
+        adds the PR number when it merges.
 
         ## Why
 
-        Start with what's wrong or missing without this change, in the
-        present tense. Give the cause when it isn't obvious, and the reason
-        for the approach when there was a real choice. Then say what the
-        commit does about it. Name the repo's parts without introducing
-        them, because the reader already knows them. A small fix needs a
-        sentence, and a design change can take a short paragraph.
+        Say what's wrong or missing without this change, in the present
+        tense, as if the commit hasn't been made yet. Then say what it does
+        about it. One sentence is often enough, and a bigger change can take
+        a paragraph or two. The diff already holds the details, so include
+        only the ones the reason depends on, one idea to a sentence.
 
-        The reason comes from my intent or the branch description when
-        there is one (`git config branch.<name>.description`). Use my words
-        where they fit. If neither is given and the diff doesn't make the
-        reason plain, describe the problem the diff fixes and leave it
-        there, because a guessed motive is worse than none.
+        The reason comes from me: what I've said in this session, the
+        intent I gave commit-msg, or the branch's description
+        (`git config branch.<name>.description`) where it explains this
+        commit. What I give you is often rough notes, so build the Why
+        around my point, but put it in natural words and leave out asides.
+        If I haven't given a reason and the change doesn't make it plain,
+        ask me. If you can't ask, describe the problem the change fixes and
+        stop there, because a guessed reason would mislead me later.
 
         ## What
 
-        Only for what the Why doesn't cover, such as side fixes or
-        behaviour a reviewer would want to know about. Leave out changes
-        they wouldn't miss. Write each bullet as a command, like the fix in
-        the Why ("Treat a failed hyprctl query as on"), saying what behaves
-        differently, not which file changed, as git already lists the
-        files. Most small commits don't need a What.
+        For anything else in the commit that would surprise me, such as a
+        side fix. Write each bullet as a command that says what behaves
+        differently. Most commits don't need a What.
 
         ## Notes
 
-        Only a step I have to take before or after switching. Most commits
+        For a step I have to take before or after switching. Most commits
         don't have one.
 
-        ## Names and links
+        ## Links
 
-        Call things by the names the code uses for them, and describe only
-        what the diff changes.
-
-        Write earlier changes and upstream ones in words ("the earlier
-        HYPRLAND_NO_RT workaround", "nixpkgs PR 586820"). GitHub turns
-        #123, owner/repo#123, GH-123 and github.com links to PRs, issues
-        or commits into cross-references on the target, which is noise
-        there. The (#123) GitHub appends to a squash-merged subject is
-        fine, as GitHub adds it.
+        Write other changes in words ("the earlier HYPRLAND_NO_RT
+        workaround", "nixpkgs PR 586820"), because GitHub turns #123,
+        owner/repo#123 and links to PRs, issues or commits into
+        cross-references on the target.
 
         ## Examples
 
-        Four of my commits, of different kinds and sizes. Match their
-        voice and length, not their wording.
+        Four commits of different kinds and sizes. Match their voice, not
+        their wording or length.
 
         <examples>
         <example>
@@ -230,21 +227,29 @@ in
           hardware, even with the displays on
         </example>
         <example>
-        feat(claude-code): give commit-msg its own Claude token
+        fix(servers): let the servers fetch from the attic cache directly
 
         Why:
-        The commit-msg zsh function runs claude -p on my interactive login,
-        the token for which I have to renew by hand when it lapses. Now the
-        function is given its own token from sops, with a year validity,
-        leaving interactive sessions on their own login/token.
+        My VLAN configuration stops the servers from reaching the reverse
+        proxy that serves attic.home.arpa, so the attic cache doesn't work for
+        them. Point them at attic's own address on port 8080 instead, and let
+        each of them through its firewall. That's plain HTTP, which is fine
+        here because Nix checks the cache's signatures.
 
-        What:
-        - Add the token's expiry date to the weekly credential expiry check
+        Notes:
+        - Deploy attic before the other servers, as it refuses their requests
+          until its new allowlist is in place.
+        - Add any new server's address to the allowlist in
+          features/servers/attic-server, or it won't reach the cache.
         </example>
         </examples>
       '';
 
       settings = {
+        # The credit commit-msg gives (features/core/home/_zsh.nix), without
+        # the model name that Claude Code adds by default
+        attribution.commit = "Co-authored-by: Claude <noreply@anthropic.com>";
+
         permissions.deny =
           map (dirRule "Read") secretDirs
           ++ map (dirRule "Edit") secretDirs

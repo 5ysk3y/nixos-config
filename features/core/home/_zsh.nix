@@ -107,19 +107,34 @@ in
       # .github/gitmessage for the staged changes, open it in the editor, and
       # credit Claude with one Co-authored-by trailer. Only commits made this
       # way get the trailer. The intent says in your words why you made the
-      # change. Without one, the branch's description (git newpr asks for
-      # it) stands in.
+      # change, and commit-msg asks for it if you don't give one. The branch's
+      # description (git newpr asks for it) is there for the commits it
+      # explains. If the staged changes look like several commits, it suggests
+      # how to split them and asks whether to carry on.
+      #
+      # commit-msg --edits: show what I changed in the last 20 drafts, to see
+      # what the commit rules or their examples still get wrong.
       commit-msg() {
-        local amend=false intent="" branch
+        local amend=false intent="" purpose="" branch
+        local drafts='${config.xdg.stateHome}/commit-msg'
         while (( $# )); do
           case $1 in
+            --edits)
+              local d
+              for d in "$drafts"/*(N/om[1,20]); do
+                cmp -s "$d/draft" "$d/committed" && continue
+                git --no-pager diff --no-index --word-diff=color "$d/draft" "$d/committed" | tail -n +6
+                echo
+              done
+              return 0
+              ;;
             --amend|-a) amend=true ;;
             *) intent=$1 ;;
           esac
           shift
         done
         if [[ -z $intent ]] && branch=$(git symbolic-ref --quiet --short HEAD); then
-          intent=$(git config "branch.$branch.description")
+          purpose=$(git config "branch.$branch.description")
         fi
 
         if $amend && ! git rev-parse --verify HEAD >/dev/null 2>&1; then
@@ -129,6 +144,12 @@ in
         if ! $amend && git diff --cached --quiet; then
           echo "commit-msg: nothing staged" >&2
           return 1
+        fi
+
+        # The diff can't show why I made the change, so ask
+        if ! $amend && [[ -z $intent && -t 0 ]]; then
+          [[ -n $purpose ]] && print -r -- "This branch: $purpose"
+          read -r "intent?Why this change? (rough notes will do, Enter to skip) "
         fi
 
         local template template_path task context diff msg tmpfile
@@ -144,10 +165,15 @@ in
         rules=(
           "Fill in the commit message template below for the staged changes, following the commit message rules you've been given. Output only the commit message, as plain text: no preamble, no code fences around it, and no trailers such as Co-authored-by (one is added for you)."
           "- For the scope, reuse one from the recent subjects below where it fits, and leave out the scope and its parentheses if none does."
-          "- If the context starts with the author's intent, that is the reason for the change."
+          "- If the context starts with the author's intent, that is the reason for the change. If it starts with what the branch is for, that covers all of the branch's commits: use it only if it explains these changes, and ignore it otherwise."
           "- Put one blank line after the subject and between sections, and wrap every body line at 72 characters. When a bullet wraps, indent the continuation by 2 spaces."
           "- Write each section heading (Why:, What:, Notes:) as plain text on a line of its own, without the template's # markers, and leave out sections you don't need and the template's comment lines."
         )
+
+        # An amend adds to a commit that already has its purpose
+        if ! $amend; then
+          rules+=("- If the staged changes serve separate purposes, so that each part would make sense and could be reverted by itself, write the message for all of them as usual, then a line reading only SPLIT:, then one line per commit you suggest, as its subject followed by its files in brackets. Changes that need each other, and small fixes made along the way, belong in one commit. Leave SPLIT: out when one commit is right, which it usually is.")
+        fi
 
         # flake.lock's diff is all hashes; --stat still lists the file
         diff=$(git diff --cached -- . ':(exclude)flake.lock')
@@ -170,6 +196,8 @@ in
           "$context")
         if [[ -n $intent ]]; then
           context=$(printf "Author's intent, in their words:\n%s\n\n%s" "$intent" "$context")
+        elif [[ -n $purpose ]]; then
+          context=$(printf "What the branch is for, in the author's words:\n%s\n\n%s" "$purpose" "$context")
         fi
 
         # The claude-code feature's setup token, where this host has one.
@@ -189,6 +217,19 @@ in
           fi
           return 1
         fi
+        # Claude's suggested split comes off the end of the message
+        local split
+        split=$(awk 'f; /^SPLIT:$/{f=1}' <<< "$msg")
+        msg=$(awk '/^SPLIT:$/{exit} 1' <<< "$msg")
+        if [[ -n $split ]]; then
+          print -r -- "commit-msg: this looks like more than one commit:"$'\n'"$split" >&2
+          if [[ -t 0 ]] && ! read -q "?Commit it all as one anyway? [y/N] "; then
+            echo
+            echo "commit-msg: nothing committed; your changes are still staged" >&2
+            return 1
+          fi
+          echo
+        fi
         # One trailer, added below as its own paragraph, whatever Claude wrote
         msg=$(grep -viE '^co-authored-by:.*noreply@anthropic\.com' <<< "$msg" | git stripspace)
         if [[ -z $msg ]]; then
@@ -196,33 +237,25 @@ in
           return 1
         fi
 
-        # Claude can't count words as it writes, so a Why over the limit
-        # .githooks/commit-msg warns about goes back once to be cut down
-        local why_words shorter
-        why_words=$(awk '/^Why:/{f=1;next} /^(What|Notes):/{f=0} f' <<< "$msg" | wc -w)
-        if (( why_words > 50 )); then
-          echo "commit-msg: Why is $why_words words, asking Claude to cut it to 50" >&2
-          if shorter=$(printf '%s' "$msg" \
-            | env "''${claude_env[@]}" claude -p "The commit message below has a Why section of $why_words words. Rewrite only the Why to 50 words or fewer, keeping its meaning, its order of problem then fix, and its wrapping at 72 characters. Leave every other line exactly as it is. Output only the whole commit message, as plain text with no preamble or code fences.") \
-            && shorter=$(grep -viE '^co-authored-by:.*noreply@anthropic\.com' <<< "$shorter" | git stripspace) \
-            && [[ -n $shorter ]]; then
-            msg=$shorter
-          else
-            echo "commit-msg: couldn't shorten the Why, keeping it as written" >&2
-          fi
-        fi
-
         tmpfile=$(mktemp /tmp/COMMIT_EDITMSG.XXXXXX)
         printf '%s\n\n%s\n\n# Template reference:\n%s\n' "$msg" "$trailer" \
           "$(sed 's/^/# /' <<< "$template")" > "$tmpfile"
 
+        local before=$(git rev-parse --quiet --verify HEAD) after
         if $amend; then
           git commit --amend -e -F "$tmpfile"
         else
           git commit -e -F "$tmpfile"
         fi
-
         rm -f "$tmpfile"
+
+        # Keep the draft beside what I committed, for commit-msg --edits
+        after=$(git rev-parse --quiet --verify HEAD)
+        [[ $after != "$before" ]] || return 1
+        mkdir -p "$drafts/$after"
+        print -r -- "$intent" > "$drafts/$after/reason"
+        print -r -- "$msg" > "$drafts/$after/draft"
+        git log -1 --format=%B | grep -viE '^co-authored-by:.*noreply@anthropic\.com' | git stripspace > "$drafts/$after/committed"
       }
     '';
 
