@@ -108,9 +108,9 @@ in
       # credit Claude with one Co-authored-by trailer. Only commits made this
       # way get the trailer. The intent says in your words why you made the
       # change. Without one, the branch's description (git newpr asks for
-      # it) stands in.
+      # it) is there for the commits it explains.
       commit-msg() {
-        local amend=false intent="" branch
+        local amend=false intent="" purpose="" branch
         while (( $# )); do
           case $1 in
             --amend|-a) amend=true ;;
@@ -119,7 +119,7 @@ in
           shift
         done
         if [[ -z $intent ]] && branch=$(git symbolic-ref --quiet --short HEAD); then
-          intent=$(git config "branch.$branch.description")
+          purpose=$(git config "branch.$branch.description")
         fi
 
         if $amend && ! git rev-parse --verify HEAD >/dev/null 2>&1; then
@@ -144,7 +144,7 @@ in
         rules=(
           "Fill in the commit message template below for the staged changes, following the commit message rules you've been given. Output only the commit message, as plain text: no preamble, no code fences around it, and no trailers such as Co-authored-by (one is added for you)."
           "- For the scope, reuse one from the recent subjects below where it fits, and leave out the scope and its parentheses if none does."
-          "- If the context starts with the author's intent, that is the reason for the change."
+          "- If the context starts with the author's intent, that is the reason for the change. If it starts with what the branch is for, that covers all of the branch's commits: use it only if it explains these changes, and ignore it otherwise."
           "- Put one blank line after the subject and between sections, and wrap every body line at 72 characters. When a bullet wraps, indent the continuation by 2 spaces."
           "- Write each section heading (Why:, What:, Notes:) as plain text on a line of its own, without the template's # markers, and leave out sections you don't need and the template's comment lines."
         )
@@ -170,6 +170,8 @@ in
           "$context")
         if [[ -n $intent ]]; then
           context=$(printf "Author's intent, in their words:\n%s\n\n%s" "$intent" "$context")
+        elif [[ -n $purpose ]]; then
+          context=$(printf "What the branch is for, in the author's words:\n%s\n\n%s" "$purpose" "$context")
         fi
 
         # The claude-code feature's setup token, where this host has one.

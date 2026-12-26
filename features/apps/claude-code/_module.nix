@@ -161,10 +161,12 @@ in
         sentence, and a design change can take a short paragraph.
 
         The reason comes from my intent or the branch description when
-        there is one (`git config branch.<name>.description`). Use my words
-        where they fit. If neither is given and the diff doesn't make the
-        reason plain, describe the problem the diff fixes and leave it
-        there, because a guessed motive is worse than none.
+        there is one (`git config branch.<name>.description`). A branch
+        description covers the whole branch, so use it only for a commit it
+        explains. Use my words where they fit. If neither is given and the
+        diff doesn't make the reason plain, describe the problem the diff
+        fixes and leave it there, because a guessed motive is worse than
+        none.
 
         ## What
 
