@@ -99,7 +99,10 @@ Proxmox LXC servers, deployed from personal machines with
 fetch the private `nix-secrets` input.
 
 - `attic` is the binary cache that CI and the personal hosts push to. It
-  runs Tailscale only so GitHub Actions runners can reach the cache.
+  runs Tailscale only so GitHub Actions runners can reach the cache. The
+  servers fetch from its address on 8080, as their VLANs can't reach
+  haproxy, so a new server needs adding to the allowlist in
+  `features/servers/attic-server`.
 - `thevault` runs Vaultwarden and a Zabbix agent. Its env file is placed
   outside the store by `bootstrap/servers/thevault.sh`.
 - `ca` runs step-ca, the private ACME CA, on the mgmt VLAN. Its

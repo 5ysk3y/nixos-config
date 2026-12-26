@@ -5,6 +5,7 @@
 {
   config,
   lib,
+  options,
   pkgs,
   ...
 }:
@@ -71,7 +72,16 @@ in
 
     # SSH is not opened on the firewall generally (openFirewall = false
     # below); only the allowlisted deploy hosts get through.
-    features.system.firewallAllowlist."22" = cfg.sshAllowedSources;
+    features.system = {
+      firewallAllowlist."22" = cfg.sshAllowedSources;
+    }
+    # attic.home.arpa is haproxy on the router, which the servers' VLANs
+    # can't reach, so they go to attic itself. Plain HTTP is fine, as Nix
+    # checks the cache's signatures. The staging images don't import
+    # nix-settings, so they don't have the option.
+    // lib.optionalAttrs (options.features.system ? homeCacheUrl) {
+      homeCacheUrl = "http://192.168.20.110:8080/home-cache";
+    };
 
     # The servers have small disks, and a deploy after a nixpkgs update
     # copies a whole new system (over 1 GiB) next to the running one. The
