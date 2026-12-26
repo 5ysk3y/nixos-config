@@ -196,7 +196,9 @@ their variants), not the 32-bit 2B or Zero.
   files.
 - `ci-full-build.yml` builds the hosts on pull requests that change
   flake.lock, or when run by hand with `force_full_build`, and pushes the
-  results to attic. Other changes are only evaluated by `ci-checks.yml`.
+  results to attic. It finds the servers in `hosts/servers` by itself, and
+  builds the Pi ones on an ARM runner. Other changes are only evaluated by
+  `ci-checks.yml`.
   On the weekly flake.lock PR it also posts gibson's and the macbook's
   `nvd-summary` closure diffs as one comment.
 - `update-flake-lock.yaml` opens a flake.lock update every Saturday. Its
