@@ -1,6 +1,6 @@
 ---
 name: nixos-troubleshoot
-description: Diagnose a problem on one of my machines built from nixos-config (gibson, macbook, attic, thevault), such as a failed service, a broken boot, a regression after a switch or flake.lock update, or a desktop, display, audio or wake issue. Use when something on these systems misbehaves or a build or switch fails.
+description: Diagnose a problem on one of my machines built from nixos-config (gibson, macbook, attic, ca, thevault, webserver, webstandby), such as a failed service, a broken boot, a regression after a switch or flake.lock update, or a desktop, display, audio or wake issue. Use when something on these systems misbehaves or a build or switch fails.
 ---
 
 # Troubleshooting my hosts

@@ -1,6 +1,6 @@
 ---
 name: nixos-review
-description: For top-down repository reviews (generalised or specific), diff reviews and a branch or pull request check. May also be used for tracking down bugs, wasted work and regressions across all repos hosts. Use when asked to conduct any sort of review, audit or sanity-check changes in ~/nixos-config or its worktrees, including flake.lock updates.
+description: For top-down repository reviews (generalised or specific), diff reviews and a branch or pull request check. May also be used for tracking down bugs, wasted work and regressions across all the repo's hosts. Use when asked to conduct any sort of review, audit or sanity-check changes in ~/nixos-config or its worktrees, including flake.lock updates.
 ---
 
 # Reviewing nixos-config
@@ -17,7 +17,7 @@ scope without building anything.
 
 ```bash
 base=$(git merge-base origin/main HEAD)
-for h in gibson attic thevault; do
+for h in gibson attic ca thevault webserver webstandby; do
   a=$(nix eval --raw "git+file://$PWD?rev=$base#nixosConfigurations.$h.config.system.build.toplevel.drvPath")
   b=$(nix eval --raw ".#nixosConfigurations.$h.config.system.build.toplevel.drvPath")
   [ "$a" = "$b" ] && echo "$h unchanged" || echo "$h changed"
