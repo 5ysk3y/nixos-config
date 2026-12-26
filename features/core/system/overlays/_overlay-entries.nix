@@ -11,6 +11,51 @@
 
   tracked = [
     {
+      id = "qutebrowser-pykeepass";
+      meta = {
+        # No upstream issue or PR covers this yet, so it goes by version. If
+        # nixpkgs fixes 4.2.0 itself, the edit below just finds nothing.
+        strategy = "nixpkgs-version";
+        attr = "python3Packages.pykeepass.version";
+        threshold = "4.2.1";
+        evalAttr = "qutebrowser";
+        description = "Drops a pykeepass test assertion that pyotp 2.12 breaks, so qutebrowser builds";
+        systems = [
+          "aarch64-darwin"
+          "x86_64-linux"
+        ];
+        evalHosts = [
+          "gibson"
+          "macbook"
+        ];
+        notes = "Check that the new pykeepass builds with the locked pyotp. If its test_find_entries_by_otp still fails, raise the threshold instead of removing this.";
+      };
+      # pyotp 2.12 refuses secrets under 80 bits, and the one in pykeepass's
+      # test database is shorter. Only the assertion that generates a code
+      # from it goes; the rest of the test still runs.
+      # Overridden for qutebrowser alone, its only user here. An override in
+      # pythonPackagesExtensions would recurse, as the version check above
+      # reads the package set it changes. Must stay ahead of the qutebrowser
+      # entry, which builds on this one.
+      overlay = _final: prev: {
+        qutebrowser = prev.qutebrowser.override {
+          python3 = prev.python3 // {
+            pkgs = prev.python3.pkgs.overrideScope (
+              _pyFinal: pyPrev: {
+                pykeepass = pyPrev.pykeepass.overridePythonAttrs (old: {
+                  postPatch = (old.postPatch or "") + ''
+                    substituteInPlace tests/tests.py --replace-quiet \
+                      "self.assertEqual(len(pyotp.parse_uri(results[0].otp).now()), 6)" \
+                      "pass  # secret too short for pyotp 2.12"
+                  '';
+                });
+              }
+            );
+          };
+        };
+      };
+    }
+    {
       id = "qutebrowser";
       meta = {
         strategy = "nixpkgs-pr";
@@ -62,6 +107,56 @@
             fi
           '';
         });
+      };
+    }
+    {
+      id = "mcp-nixos";
+      meta = {
+        strategy = "nixpkgs-issue";
+        evalAttr = "mcp-nixos";
+        description = "Skips tests that fail in fastmcp, and in anthropic on macOS, so mcp-nixos builds";
+        systems = [
+          "aarch64-darwin"
+          "x86_64-linux"
+        ];
+        evalHosts = [
+          "gibson"
+          "macbook"
+        ];
+        trackingIssues = [
+          {
+            repo = "NixOS/nixpkgs";
+            number = 607352;
+          }
+        ];
+        notes = "The issue only covers fastmcp. Before removing this, check that anthropic builds on macOS too, or keep that part.";
+      };
+      # mcp now stores an extra `issuer` field, which fastmcp 3.4.7's test
+      # compares against an exact list without it. fastmcp's main branch
+      # already expects the field.
+      # On macOS, a test in anthropic, which fastmcp's tests need, gets a
+      # timeout where it expects a refused connection. Linux has it cached,
+      # so it's left alone there.
+      # Both are overridden for mcp-nixos alone, which Claude Code runs and
+      # is their only user here.
+      overlay = _final: prev: {
+        mcp-nixos = prev.mcp-nixos.override {
+          python3Packages = prev.python3Packages.overrideScope (
+            _pyFinal: pyPrev:
+            {
+              fastmcp = pyPrev.fastmcp.overridePythonAttrs (old: {
+                disabledTests = (old.disabledTests or [ ]) ++ [ "test_storage_data_structure" ];
+              });
+            }
+            // prev.lib.optionalAttrs prev.stdenv.hostPlatform.isDarwin {
+              anthropic = pyPrev.anthropic.overridePythonAttrs (old: {
+                disabledTests = (old.disabledTests or [ ]) ++ [
+                  "test_aiohttp_refused_connection_is_not_a_timeout"
+                ];
+              });
+            }
+          );
+        };
       };
     }
   ];
