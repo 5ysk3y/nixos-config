@@ -55,8 +55,8 @@ _: {
     # RESTIC_REST_USERNAME=webServer and RESTIC_REST_PASSWORD
     environmentFile = "/var/lib/webserver-secrets/restic-rest-credentials";
     extraBackupArgs = [
-      # The name the old Pi 2B's snapshots have. Retention is per host, so
-      # under another name those would never expire.
+      # The name the snapshots from before this host ran NixOS have.
+      # Retention is per host, so under another name those would never expire.
       "--host"
       "webServer"
       "--tag"
