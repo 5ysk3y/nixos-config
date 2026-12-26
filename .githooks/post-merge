@@ -32,9 +32,11 @@ echo "Checking whether the servers are up to date ..." >&2
 # "<server> <address>:<port> <system>" for each server at the commit just
 # pulled. The system's path is known without building it. Evaluating takes a
 # few seconds, so the answer is kept in .git until something it could depend
-# on changes: anything but dotfiles and top-level Markdown.
+# on changes.
+# shellcheck source=lib/flake-key.sh
+source .githooks/lib/flake-key.sh
 cache="$(git rev-parse --git-common-dir)/server-systems"
-key="$(git ls-tree "$rev" | grep -vE $'\t(\\..*|.*\\.md)$' | git hash-object --stdin)"
+key="$(flake_key "$rev")"
 if [ "$(head -n 1 "$cache" 2> /dev/null)" = "$key" ]; then
   tail -n +2 "$cache" > "$tmp/systems"
 else

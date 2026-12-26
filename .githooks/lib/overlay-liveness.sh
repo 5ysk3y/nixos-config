@@ -43,6 +43,43 @@ check_override_evaluates() {
   fi
 }
 
+# all_overrides_evaluate: the same check for every entry at once, with one
+# evaluation per host, all hosts in parallel. That takes a few seconds
+# where check_entry_liveness on each entry takes nearly half a minute, but
+# it can't say which entry is at fault. Returns 1 if any fails to evaluate,
+# or needs one of check_entry_liveness's warnings, so the caller can run
+# that on each entry to find out.
+all_overrides_evaluate() {
+  local audit_json="$1" hosts host paths pid ok=0
+  local pids=()
+
+  # {"<host>": [["python3", "doc"], ...]}, or an error for a missing evalAttr
+  hosts=$(echo "$audit_json" | jq -ce '
+    [to_entries[] | .key as $group | .value[]
+      | select(.trackingOnly | not)
+      | (.evalAttr // error("no evalAttr") | split(".")) as $path
+      | (.evalHosts // [$group])[] | {host: ., path: $path}]
+    | group_by(.host) | map({key: .[0].host, value: (map(.path) | unique)})
+    | from_entries' 2>/dev/null) || return 1
+
+  while IFS= read -r host; do
+    paths=$(echo "$hosts" | jq -c --arg h "$host" '.[$h] | tojson')
+    (
+      ns=$(resolve_config_namespace "$host")
+      [ -n "$ns" ] || exit 1
+      nix eval --json ".#${ns}.${host}.pkgs" --apply "pkgs:
+        map (path: (builtins.foldl' (set: name: set.\${name}) pkgs path).drvPath)
+          (builtins.fromJSON ${paths})" >/dev/null 2>&1
+    ) &
+    pids+=("$!")
+  done < <(echo "$hosts" | jq -r 'keys[]')
+
+  for pid in ${pids[@]+"${pids[@]}"}; do
+    wait "$pid" || ok=1
+  done
+  return "$ok"
+}
+
 # check_entry_liveness: given the full overlayAudits JSON, a host_key and id,
 # resolves evalHosts/evalAttr (with the same defaulting rules in both
 # callers) and runs check_override_evaluates against each real target.
