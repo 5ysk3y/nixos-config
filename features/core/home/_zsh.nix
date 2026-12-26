@@ -108,7 +108,9 @@ in
       # credit Claude with one Co-authored-by trailer. Only commits made this
       # way get the trailer. The intent says in your words why you made the
       # change. Without one, the branch's description (git newpr asks for
-      # it) is there for the commits it explains.
+      # it) is there for the commits it explains. If the staged changes look
+      # like several commits, it suggests how to split them and asks whether
+      # to carry on.
       commit-msg() {
         local amend=false intent="" purpose="" branch
         while (( $# )); do
@@ -148,6 +150,11 @@ in
           "- Put one blank line after the subject and between sections, and wrap every body line at 72 characters. When a bullet wraps, indent the continuation by 2 spaces."
           "- Write each section heading (Why:, What:, Notes:) as plain text on a line of its own, without the template's # markers, and leave out sections you don't need and the template's comment lines."
         )
+
+        # An amend adds to a commit that already has its purpose
+        if ! $amend; then
+          rules+=("- If the staged changes serve separate purposes, so that each part would make sense and could be reverted by itself, write the message for all of them as usual, then a line reading only SPLIT:, then one line per commit you suggest, as its subject followed by its files in brackets. Changes that need each other, and small fixes made along the way, belong in one commit. Leave SPLIT: out when one commit is right, which it usually is.")
+        fi
 
         # flake.lock's diff is all hashes; --stat still lists the file
         diff=$(git diff --cached -- . ':(exclude)flake.lock')
@@ -190,6 +197,19 @@ in
             echo "commit-msg: if the setup token has expired, run claude setup-token and replace services/claude-code/token in sops" >&2
           fi
           return 1
+        fi
+        # Claude's suggested split comes off the end of the message
+        local split
+        split=$(awk 'f; /^SPLIT:$/{f=1}' <<< "$msg")
+        msg=$(awk '/^SPLIT:$/{exit} 1' <<< "$msg")
+        if [[ -n $split ]]; then
+          print -r -- "commit-msg: this looks like more than one commit:"$'\n'"$split" >&2
+          if [[ -t 0 ]] && ! read -q "?Commit it all as one anyway? [y/N] "; then
+            echo
+            echo "commit-msg: nothing committed; your changes are still staged" >&2
+            return 1
+          fi
+          echo
         fi
         # One trailer, added below as its own paragraph, whatever Claude wrote
         msg=$(grep -viE '^co-authored-by:.*noreply@anthropic\.com' <<< "$msg" | git stripspace)
