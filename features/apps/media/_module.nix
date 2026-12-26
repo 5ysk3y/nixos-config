@@ -100,15 +100,10 @@ in
           force = true;
         };
 
-        # mpv key bindings
-        "jellyfin-mpv-shim/input.conf".text = ''
-          q ${hyprlandQuit}
-        '';
-
-        "jellyfin-mpv-shim/mpv.conf".text =
-          builtins.readFile ./files/jellyfin-mpv-shim/mpv.conf
-          + "\n"
-          + lib.generators.toINI { } { surround = surroundProfile; };
+        # Its player is mpv, so it shares the settings and key bindings that
+        # programs.mpv writes
+        "jellyfin-mpv-shim/mpv.conf".source = config.xdg.configFile."mpv/mpv.conf".source;
+        "jellyfin-mpv-shim/input.conf".source = config.xdg.configFile."mpv/input.conf".source;
       };
 
       home.packages = with pkgs; [
