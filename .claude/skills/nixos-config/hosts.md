@@ -61,6 +61,11 @@ Past problems:
   (YubiKey FIDO unlock) have each needed fixing after wake/resume.
 - Past linux-zen updates have broken the boot (a workqueue panic in 7.3.4) and
   out-of-tree modules (xpad-noone).
+- Games using a lot of GPU memory have frozen the desktop or crashed the
+  kernel on NVIDIA 620 (2026-12-26). The signs in `journalctl -k` are
+  `intermapRegisterDmaMapping: Failed to insert new mapping node` and a
+  crash in `btreeUnlink`. `features/hardware/nvidia` patches the open
+  module for it, tracked in its `_overlay-entries.nix`.
 
 ## macbook
 
