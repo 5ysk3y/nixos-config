@@ -8,7 +8,7 @@ This contains a personal Nix flake for managing both NixOS and macOS (nix-darwin
 
 ![screenshot](screenshot.jpeg)
 
-The repo is public as a rebuild reference for myself, and in case anything here is useful to someone else stumbling across it. It won't work out of the box for anyone — it's built around my hardware, with anything sensitive locked behind YubiKey, and a private secrets repo. 3rd Party PR requests wont be taken, but feel free to use any code in the repo as you see fit in your own Nix-based projects!
+The repo is public as a rebuild reference for myself, and in case anything here is useful to someone else stumbling across it. It won't work out of the box for anyone — it's built around my hardware, with anything sensitive locked behind YubiKey, and a private secrets repo. Third-party PRs won't be taken, but feel free to use any code in the repo as you see fit in your own Nix-based projects!
 
 ---
 
@@ -17,7 +17,7 @@ The repo is public as a rebuild reference for myself, and in case anything here 
 | Host | Platform | System | Type | Description |
 |---|---|---|---|---|
 | `gibson` | NixOS | x86_64-linux | Personal | Main NixOS PC |
-| `macbook` | nix-darwin | aarch64-darwin | Personal | M2 Macbook Air |
+| `macbook` | nix-darwin | aarch64-darwin | Personal | M2 MacBook Air |
 | `attic` | NixOS | x86_64-linux | Server | Attic Cache under Proxmox PCT |
 | `ca` | NixOS | x86_64-linux | Server | Step-CA under Proxmox PCT |
 | `theVault` | NixOS | x86_64-linux | Server | Vaultwarden under Proxmox PCT |
@@ -35,25 +35,25 @@ The repo is public as a rebuild reference for myself, and in case anything here 
 ├── hosts/
 │   ├── personal/<host>/       # default.nix registers the host; system/home/overlays alongside it
 │   ├── servers/<host>/        # Same, for servers
-│   └── images/<image>/        # Installer and LXC staging images (nixosConfigurations, not hosts)
+│   └── images/<image>/        # Installer, and staging images for new LXCs and Pis (nixosConfigurations, not hosts)
 ├── features/                  # Feature modules — home and system, published by name
 │   ├── core/                  # Shared foundations: nix, locale, secrets, shell, git, theming, Tailscale
 │   ├── desktop/               # The desktop: Hyprland, Waybar, SDDM, notifications; macOS settings
 │   ├── apps/                  # Applications: editors, browser, terminals, media, gaming
 │   ├── services/              # Background services and VMs: attic push, Syncthing, backups
-│   ├── servers/               # Server roles: the LXC baseline, attic, Vaultwarden, Zabbix
+│   ├── servers/               # Servers: the shared, LXC and Pi baselines, and roles (attic, step-ca, Vaultwarden, web proxy, DNS)
 │   └── hardware/              # Hardware support: NVIDIA, SteelSeries mice
 ├── profiles/                  # Profile compositions — named groups of features per host class
 ├── pkgs/                      # Custom packages
 └── bootstrap/
     ├── README.md              # Install checklists for the personal hosts (gibson, macbook)
-    ├── deploy.sh              # Bootstrap entrypoint for server hosts
-    └── servers/               # Individual server deployment scripts used by deploy.sh
+    ├── deploy.sh              # Deploys the server hosts
+    └── servers/               # What deploy.sh does differently for each server, such as its secrets
 ```
 
 The config follows the [dendritic pattern](https://saylesss88.github.io/flakes/dendritic_flake_parts.html) — features are small, self-contained modules composed into hosts via profiles rather than monolithic per-host config files. Nothing references another directory by path (`../`); modules, profiles and hosts are referenced by name, so directories can be moved without breaking the wiring (enforced by a check in CI and the pre-commit hook). [flake-parts](https://github.com/hercules-ci/flake-parts) and [import-tree](https://github.com/denful/import-tree) handle the wiring.
 
-Inside a feature, files starting with `_` are its modules (import-tree skips them; the feature's `default.nix` publishes them). A feature that publishes one module, or one file for several classes, calls it `_module.nix`. A feature with a module per class names each one after its class: `_home.nix`, `_nixos.nix` and `_darwin.nix`, plus `_common.nix` for a base the system modules share. Directories that publish several unrelated modules (`features/apps`, `features/core/home`) name each file after its module.
+Inside a feature, files starting with `_` are its modules (import-tree skips them; the feature's `default.nix` publishes them). A feature that publishes one module, or one file for several classes, calls it `_module.nix`. A feature with a module per class names each one after its class: `_home.nix`, `_nixos.nix` and `_darwin.nix`, plus `_common.nix` for a base the system modules share. A directory that publishes several unrelated modules (`features/core/home`) names each file after its module.
 
 Profiles group the features that a kind of machine shares. A feature only one host uses is imported by that host's own `system.nix` or `home.nix` instead (NVIDIA and backups on gibson, the linux-builder and Wireshark on the macbook, each server's role).
 
@@ -89,17 +89,17 @@ In the event that it isn't obvious: AI collaboration (Claude, Anthropic) shows u
 
 - **Design** — architectural **review** during major restructures (e.g. dendritic pattern migration)
 - **Debugging** — root-cause issue analysis, i.e. kernel regressions, CI pipeline races, and other edge cases where my own investigations yield nothing useful
-- **CI/CD** — aiding maintenance of consistently hardened pipeline intergations and workflow fixes, if necessary
-- **Tooling** — a local git hook generates templated commit messages via Claude, based on staged changes, which is why it may appear as a co-author on commits
+- **CI/CD** — aiding maintenance of consistently hardened pipeline integrations and workflow fixes, if necessary
+- **Tooling** — a local `commit-msg` shell function drafts templated commit messages via Claude, based on staged changes, which is why it may appear as a co-author on commits
 
-To be clear: AI is used as a tool to do some of the more boilerplate/mundane bits, e.g. adding inline comments and explanations and reviewing code changes, under my guidance; all AI input, in whatever capacity, is checked and double-checked by myself-- a real-life actual human bean (not a typo)-- before it is commited back to the repo.
+To be clear: AI is used as a tool to do some of the more boilerplate/mundane bits, e.g. adding inline comments and explanations and reviewing code changes, under my guidance; all AI input, in whatever capacity, is checked and double-checked by myself-- a real-life actual human bean (not a typo)-- before it is committed back to the repo.
 
 ---
 
 ## References
 
 - [sops-nix](https://github.com/Mic92/sops-nix)
-- [nix-darwin](https://github.com/LnL7/nix-darwin)
+- [nix-darwin](https://github.com/nix-darwin/nix-darwin)
 - [home-manager](https://github.com/nix-community/home-manager)
 - [flake-parts](https://github.com/hercules-ci/flake-parts)
 - [disko](https://github.com/nix-community/disko)
