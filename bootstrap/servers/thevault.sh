@@ -34,7 +34,6 @@ preflight_check() {
 }
 
 push_secrets() {
-  SECRETS_PATH="$(nix eval --impure --raw --expr '(builtins.getFlake (toString ./.)).inputs.nix-secrets.outPath')"
   # push_secret (deploy.sh) creates /var/lib/vaultwarden-secrets itself:
   # on a genuinely fresh host this runs before the first switch has
   # applied the tmpfiles rule in features/servers/vaultwarden/_module.nix.

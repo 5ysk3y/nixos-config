@@ -5,9 +5,11 @@
 #
 # Host-specific detail lives in bootstrap/servers/<host>.sh, which may
 # define push_secrets() and preflight_check() functions that run before the
-# rebuild. The host is reached at the static address its config sets
-# (features.servers.base.address), as root. TARGET=root@<ip>
-# overrides that, such as for a first deploy to the staging address.
+# rebuild. push_secrets() finds the nix-secrets input at $SECRETS_PATH.
+#
+# The host is reached at the static address its config sets
+# (features.servers.base.address), as root. TARGET=root@<ip> overrides that,
+# such as for a first deploy to the staging address.
 # ACTION=boot installs the new generation for the next boot without
 # switching to it, for a change that only works once the container has
 # moved, such as a new address on another VLAN.
@@ -194,6 +196,8 @@ fi
 
 if declare -F push_secrets > /dev/null; then
   echo "==> pushing secrets to ${TARGET}"
+  # shellcheck disable=SC2034 # read by push_secrets, in the sourced file
+  SECRETS_PATH="$(nix eval --impure --raw --expr '(builtins.getFlake (toString ./.)).inputs.nix-secrets.outPath')"
   push_secrets
 fi
 

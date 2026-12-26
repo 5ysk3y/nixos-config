@@ -22,7 +22,6 @@ preflight_check() {
 }
 
 push_secrets() {
-  SECRETS_PATH="$(nix eval --impure --raw --expr '(builtins.getFlake (toString ./.)).inputs.nix-secrets.outPath')"
   # Read by restic at each run, so nothing to restart
   sops --decrypt "$SECRETS_PATH/secrets/webserver/restic.password" \
     | push_secret /var/lib/webserver-secrets/restic-password
