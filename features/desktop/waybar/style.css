@@ -369,6 +369,7 @@ window#waybar.scaled #pulseaudio,
 window#waybar.scaled #custom-media,
 window#waybar.scaled #custom-rbw,
 window#waybar.scaled #idle_inhibitor,
+window#waybar.scaled #custom-keep-awake,
 window#waybar.scaled #custom-steelseries,
 window#waybar.scaled #mode {
   padding: 4px 9px;
