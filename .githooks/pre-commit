@@ -103,11 +103,14 @@ if [ "$overlay_files_touched" = true ]; then
     echo "  flake.overlayAudits: valid ✓"
     echo "Checking overlay liveness (does each override still evaluate) ..."
 
-    while IFS= read -r host_key; do
-      while IFS= read -r id; do
-        check_entry_liveness "$AUDIT_JSON" "$host_key" "$id" hook_liveness_callback
-      done < <(echo "$AUDIT_JSON" | jq -r --arg h "$host_key" '.[$h] | keys[]')
-    done < <(echo "$AUDIT_JSON" | jq -r 'keys[]')
+    # Entry by entry only when something's wrong, to say which one
+    if ! all_overrides_evaluate "$AUDIT_JSON"; then
+      while IFS= read -r host_key; do
+        while IFS= read -r id; do
+          check_entry_liveness "$AUDIT_JSON" "$host_key" "$id" hook_liveness_callback
+        done < <(echo "$AUDIT_JSON" | jq -r --arg h "$host_key" '.[$h] | keys[]')
+      done < <(echo "$AUDIT_JSON" | jq -r 'keys[]')
+    fi
 
     if [ "$overlay_errors" = false ]; then
       echo "  all audited overlays evaluate cleanly ✓"
