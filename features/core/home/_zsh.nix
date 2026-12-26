@@ -218,22 +218,6 @@ in
           return 1
         fi
 
-        # Claude can't count words as it writes, so a Why over the limit
-        # .githooks/commit-msg warns about goes back once to be cut down
-        local why_words shorter
-        why_words=$(awk '/^Why:/{f=1;next} /^(What|Notes):/{f=0} f' <<< "$msg" | wc -w)
-        if (( why_words > 50 )); then
-          echo "commit-msg: Why is $why_words words, asking Claude to cut it to 50" >&2
-          if shorter=$(printf '%s' "$msg" \
-            | env "''${claude_env[@]}" claude -p "The commit message below has a Why section of $why_words words. Rewrite only the Why to 50 words or fewer, keeping its meaning, its order of problem then fix, and its wrapping at 72 characters. Leave every other line exactly as it is. Output only the whole commit message, as plain text with no preamble or code fences.") \
-            && shorter=$(grep -viE '^co-authored-by:.*noreply@anthropic\.com' <<< "$shorter" | git stripspace) \
-            && [[ -n $shorter ]]; then
-            msg=$shorter
-          else
-            echo "commit-msg: couldn't shorten the Why, keeping it as written" >&2
-          fi
-        fi
-
         tmpfile=$(mktemp /tmp/COMMIT_EDITMSG.XXXXXX)
         printf '%s\n\n%s\n\n# Template reference:\n%s\n' "$msg" "$trailer" \
           "$(sed 's/^/# /' <<< "$template")" > "$tmpfile"
