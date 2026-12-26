@@ -51,17 +51,16 @@ in
     systemd.enable = true;
 
     settings = {
-      mainBar = with lib; {
+      mainBar = {
         layer = "top";
         position = "top";
         height = 40;
 
-        modules-left = mkDefault [ "hyprland/workspaces" ];
-        modules-center = mkDefault [ "hyprland/window" ];
-        modules-right = mkDefault [
+        modules-left = lib.mkDefault [ "hyprland/workspaces" ];
+        modules-center = lib.mkDefault [ "hyprland/window" ];
+        modules-right = lib.mkDefault [
           "cpu"
           "memory"
-          "disk"
           "clock"
         ];
 
@@ -121,7 +120,7 @@ in
             interval = 30;
             # qute-rbw sends this after unlocking, so the icon needn't wait
             signal = 8;
-            exec = "${scripts.waybar.check_rbw.outPath}/bin/check_rbw";
+            exec = lib.getExe scripts.waybar.check_rbw;
             on-click = "${rbw} unlock; pkill -RTMIN+8 waybar";
             on-click-right = "${rbw} lock; pkill -RTMIN+8 waybar";
           };
@@ -145,12 +144,6 @@ in
 
         memory = {
           format = "<span foreground='#b967ff'></span> {used:0.1f}G";
-        };
-
-        disk = {
-          interval = 10;
-          format = " {free}";
-          path = "/";
         };
 
         temperature = {
@@ -177,9 +170,9 @@ in
           };
           # Only reads the file mouse-battery.service writes. That service
           # sends this signal, so every bar's copy refreshes at once.
-          exec = "${scripts.waybar.mouse_battery.outPath}/bin/mouse_battery";
+          exec = lib.getExe scripts.waybar.mouse_battery;
           signal = 9;
-          "on-click" = "${scripts.waybar.mouse_colour.outPath}/bin/mouse_colour";
+          "on-click" = lib.getExe scripts.waybar.mouse_colour;
         };
 
         "custom/media" = {
@@ -189,7 +182,7 @@ in
           "on-click-right" = "playerctl -s stop";
           "on-scroll-up" = "playerctl -s next";
           "on-scroll-down" = "playerctl -s previous";
-          exec = "${scripts.scroll_mpris.outPath}/bin/ScrollMPRIS ${lib.escapeShellArgs scrollMprisArgs}";
+          exec = "${scripts.scroll_mpris}/bin/ScrollMPRIS ${lib.escapeShellArgs scrollMprisArgs}";
         };
 
         pulseaudio = {
