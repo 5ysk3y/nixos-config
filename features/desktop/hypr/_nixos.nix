@@ -1,6 +1,10 @@
 { config, ... }:
 {
-  programs.hyprland.enable = true;
+  programs = {
+    hyprland.enable = true;
+    # GTK settings, which Home Manager writes to dconf
+    dconf.enable = true;
+  };
 
   services.displayManager.defaultSession = "hyprland";
 

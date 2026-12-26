@@ -12,7 +12,6 @@
   users.users.${config.infra.host.username}.extraGroups = [ "gamemode" ];
 
   programs = {
-    dconf.enable = true;
     gamescope.enable = true;
     steam.enable = true;
 
