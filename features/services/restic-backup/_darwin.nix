@@ -19,6 +19,15 @@
 # can't be a copy of /bin/bash: launch constraints stop Apple's binaries
 # running from anywhere but where macOS installed them.
 #
+# Full Disk Access doesn't cover everything: macOS encrypts some files so that
+# nothing, root included, can open them while the screen is locked. A run
+# then still saves its snapshot, but restic exits 3. When every unreadable
+# file is one of those (restic-locked-files.c checks each one), the run is
+# deferred rather than failed: later tries back up again as soon as the files
+# open, which is the first try after an unlock. Any other unreadable file
+# fails the run at once, as does going `completeWithin` without a complete
+# backup.
+#
 # A grant holds only while the program's code is unchanged, and a rebuild
 # with a newer compiler changes it. So activation replaces the installed
 # copy only when the program's source changes, never on a Nix update.
@@ -45,6 +54,15 @@ let
   # installed copy and lose its grant
   shellVersion = builtins.hashFile "sha256" shellSource;
 
+  # Kept apart from the launcher, whose code can't change without losing its
+  # grant
+  lockedFiles =
+    pkgs.runCommandCC "restic-locked-files" { meta.mainProgram = "restic-locked-files"; }
+      ''
+        mkdir -p $out/bin
+        $CC -O2 -Wall -o $out/bin/restic-locked-files ${./restic-locked-files.c}
+      '';
+
   # The CA bundle nix-darwin builds from security.pki, which includes the
   # home CA (features/core/system/security). restic on macOS otherwise checks
   # certificates only against the system keychain.
@@ -55,6 +73,8 @@ let
   logFile = name: "/var/log/restic-backup-${name}.log";
   # Touched after each successful run; its age decides whether a try backs up
   stampFile = name: "/var/db/restic-backup-${name}.last-success";
+  # The files the last run found locked, while a complete backup is still owed
+  deferredFile = name: "/var/db/restic-backup-${name}.deferred";
   # Touched when a failure notification is sent
   notifiedFile = name: "/var/db/restic-backup-${name}.last-notified";
 
@@ -112,6 +132,15 @@ let
       last=$(/usr/bin/stat -f %m ${stampFile name} 2>/dev/null || echo 0)
       [ $((now - last)) -ge ${toString b.minInterval} ] || exit 0
 
+      # The last run found files locked with the screen. Until they open, only
+      # back up again once that snapshot is as old as a normal backup would be.
+      deferred=$(/usr/bin/stat -f %m ${deferredFile name} 2>/dev/null || echo 0)
+      if [ $((now - deferred)) -lt ${toString b.minInterval} ]; then
+        while IFS= read -r file; do
+          [ ! -e "$file" ] || : 2>/dev/null <"$file" || exit 0
+        done <${deferredFile name}
+      fi
+
       # On battery and below the threshold: wait for a better time
       if /usr/bin/pmset -g batt | /usr/bin/grep -q "'Battery Power'"; then
         level=$(/usr/bin/pmset -g batt | /usr/bin/grep -o '[0-9][0-9]*%' | /usr/bin/head -n 1 | /usr/bin/tr -d %)
@@ -163,11 +192,17 @@ let
 
       # Exit code 3: the snapshot was saved, but some files couldn't be read
       # or a backup path was missing. Prune and check still run, then the
-      # run is recorded as a failure.
+      # run is recorded as deferred or as a failure.
+      errors=$(/usr/bin/mktemp -t restic-backup) || fail "can't create a temporary file"
+      trap '/bin/rm -f "$errors"' EXIT
+      # Any earlier deferral ends here; this run decides afresh
+      /bin/rm -f ${deferredFile name}
       ${resticCmd'} backup \
         ${lib.concatStringsSep " " (b.extraBackupArgs ++ retryLock)} \
-        --files-from ${pathsFile} --exclude-file ${excludeFile}
+        --files-from ${pathsFile} --exclude-file ${excludeFile} \
+        2>"$errors"
       rc=$?
+      /bin/cat "$errors" >&2
       incomplete=
       if [ "$rc" -eq 3 ]; then
         incomplete=1
@@ -184,6 +219,24 @@ let
         ${resticCmd'} check ${lib.concatStringsSep " " (b.checkOpts ++ retryLock)} \
           || fail "check failed ($?)"
       ''}
+
+      # Deferred only if every error is a refused open or read of a file that
+      # locks with the screen, and no backup path was missing
+      if [ -n "$incomplete" ] &&
+        ! /usr/bin/grep -q ' does not exist, skipping$' "$errors" &&
+        ! /usr/bin/grep '^error: ' "$errors" |
+          /usr/bin/grep -Eqv '^error: (open|read) /.*: operation not permitted$'; then
+        locked=$(/usr/bin/sed -En 's/^error: (open|read) (.*): operation not permitted$/\2/p' "$errors")
+        if [ -n "$locked" ] && other=$(printf '%s\n' "$locked" | ${lib.getExe lockedFiles}); then
+          printf '%s\n' "$locked" >${deferredFile name}
+          [ $((now - last)) -lt ${toString b.completeWithin} ] ||
+            fail "no complete backup for too long: some files were locked with the screen on every run" \
+              "Backup incomplete: ${name}"
+          echo "== $(/bin/date '+%F %T') saved, except files locked with the screen; will finish after an unlock"
+          exit 0
+        fi
+        echo "''${other:-}" >&2
+      fi
 
       # Usually Full Disk Access missing from ${shell}
       [ -z "$incomplete" ] ||
@@ -213,6 +266,14 @@ in
             # Under a day, so the time of day can drift earlier as well as later
             default = 20 * 3600;
             description = "Seconds since the last successful backup before a try backs up again.";
+          };
+          completeWithin = mkOption {
+            type = types.ints.positive;
+            default = 7 * 24 * 3600;
+            description = ''
+              Seconds since the last complete backup after which a run that
+              finds files locked with the screen counts as a failure.
+            '';
           };
           minBatteryPercent = mkOption {
             type = types.ints.between 0 100;
