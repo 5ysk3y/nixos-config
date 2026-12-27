@@ -156,13 +156,18 @@ their variants), not the 32-bit 2B or Zero, and needs a nixpkgs newer than
 - The mainline kernel needs help with the Pi 5's fan, which is on or off
   only (`features/servers/raspberry-pi-server/pi5-fan.dts`).
 - The Pi 5's Ethernet can stop sending for 5 seconds or more while the link
-  stays up, worked around by turning its offloads off, tracked as
-  `macb-offloads`. It showed as short haproxy `Layer4 timeout` alerts for
+  stays up. It showed as short haproxy `Layer4 timeout` alerts for
   webserver, with nothing in nginx's log, as `/health` requests aren't
   logged. The sign is `transmit queue 0 timed out` in `journalctl -k`.
-  Udev applies the workaround at boot, so reboot after the first deploy
-  that has it. If the stalls continue, the next step is patching the
-  kernel with the macb fixes from raspberrypi/linux's rpi-6.18.y branch.
+  Turning its offloads off (tracked as `macb-offloads`) wasn't enough: it
+  still stalled 35 times from 2026-12-24 to 2026-12-27. So the Pis load a
+  copy of the driver with Raspberry Pi's fixes, `macb_rp1`, tracked as
+  `macb-tx-stalls`. Without that module a Pi 5 has no Ethernet, as the
+  kernel's own driver is kept from starting: pick the previous generation
+  in the boot menu, with a screen and keyboard.
+- Don't patch the Pis' whole kernel instead. It takes hours to build,
+  natively as well as emulated on gibson, and most weekly flake.lock
+  updates bring a new one.
 - If a later kernel breaks that Ethernet altogether, the fallback is the
   nvmd/nixos-raspberrypi flake, which uses the Raspberry Pi kernel.
 

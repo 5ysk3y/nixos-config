@@ -7,7 +7,12 @@
 # 4, 400, 5, 500 and Compute Modules 4 and 5), with the mainline kernel.
 # Importing it in the host itself, not only in the image, keeps the
 # filesystems and boot loader the same after the first deploy.
-{ lib, modulesPath, ... }:
+{
+  config,
+  lib,
+  modulesPath,
+  ...
+}:
 {
   imports = [
     "${modulesPath}/installer/sd-card/sd-image-aarch64.nix"
@@ -35,10 +40,23 @@
   networking.timeServers = [ "192.168.1.1" ];
 
   # The Pi 5's Ethernet (macb) stops sending for 5 seconds or more at
-  # random, logged as "transmit queue 0 timed out". Large frames that the
-  # hardware splits up (TSO) set it off, so split them in the kernel. It
-  # matches the driver, so other models keep their offloads. Tracked in
-  # ./_overlay-entries.nix, which says when to remove it.
+  # random, logged as "transmit queue 0 timed out". Raspberry Pi's kernel
+  # has the fix, but mainline doesn't yet, so load a patched copy of the
+  # driver. The one built into the kernel is kept from starting, as it
+  # would claim the port first. Udev loads the copy when it finds the port.
+  # Other models' Ethernet uses other drivers.
+  # Tracked in ./_overlay-entries.nix, which says when to remove it.
+  boot = {
+    extraModulePackages = [
+      (config.boot.kernelPackages.callPackage ./_macb-rp1.nix { })
+    ];
+    kernelParams = [ "initcall_blacklist=macb_driver_init" ];
+  };
+
+  # The first workaround for the same stalls, which only made them rarer.
+  # Large frames that the hardware splits up (TSO) set some of them off, so
+  # split them in the kernel. It matches the driver, so other models keep
+  # their offloads. Also tracked in ./_overlay-entries.nix.
   systemd.network.links."10-macb-offloads" = {
     matchConfig.Driver = "macb";
     linkConfig = {
