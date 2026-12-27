@@ -53,19 +53,18 @@ echo "Actionlint"
 bash "$(git rev-parse --show-toplevel)/.githooks/lib/actionlint.sh" --cached
 
 # Last of the quick checks, as formatting above can change what's staged.
-# Only a commit Claude makes has to bring the notes up to date first. Mine
-# only get a warning, and pre-push offers to have Claude do it. Branches from
-# before the check don't have the script.
-notes="$(git rev-parse --show-toplevel)/.githooks/lib/notes.sh"
-if [ -x "$notes" ]; then
+# Only a commit Claude makes has to deal with the notes first. For mine,
+# pre-push offers to have Claude do it. Branches from before the check have
+# notes that don't follow its rules.
+if [ -x "$(git rev-parse --show-toplevel)/.githooks/lib/notes.sh" ]; then
   echo "Claude's notes"
-  if report=$("$notes" check --cached); then
+  if report=$("$(dirname "${BASH_SOURCE[0]}")/lib/notes.sh" check --cached); then
     echo "$report"
   elif [ -n "${CLAUDECODE:-}" ]; then
     echo "$report" >&2
     exit 1
   else
-    echo "  This change leaves some of Claude's notes behind. pre-push will offer to fix them."
+    echo "  Some of Claude's notes are about what this changes. pre-push will offer to check them."
   fi
 fi
 

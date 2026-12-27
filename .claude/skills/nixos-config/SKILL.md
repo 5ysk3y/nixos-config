@@ -27,7 +27,7 @@ For what each host is and the problems each has had, read
 | `pkgs/` | Custom packages, such as `nvd-summary` and `nix-build-system` |
 | `.githooks/` | pre-commit, commit-msg and pre-push hooks, with checks in `lib/`, and post-merge, which offers to deploy the servers when one isn't running what main builds |
 | `.github/` | CI workflows, actions and scripts, Dependabot and gitleaks config, and the commit message template |
-| `.claude/` | These notes, and `notes.lock`, which records what they were last checked against |
+| `.claude/` | These notes |
 | `bootstrap/` | Install checklists for gibson and the macbook, and `deploy.sh` with a script per server |
 
 ## Rules the checks enforce
@@ -116,12 +116,16 @@ These notes are how sessions on every machine, and in the cloud, share what
 is known about this repo. When a session learns something durable, such as a
 host quirk or the cause of a bug, add it here in the same change.
 
-`.githooks/lib/notes.sh` finds the notes a change has left behind, and
-explains the rules at the top. A commit you make only goes through once
-you've dealt with them:
+`.githooks/lib/notes.sh` finds the notes about anything a branch changes,
+and explains the rules at the top. Deal with them before you hand work over,
+even when I'll be the one to commit it, so my push doesn't have to stop and
+ask. Stage the change and run `.githooks/lib/notes.sh check --cached`. The
+commit hook runs the same check, and only lets a commit you make through
+once it passes:
 
 - Read each note it lists against the diff it gives. Correct what's no
-  longer true, and only then record the path with `notes.sh checked`.
+  longer true, and only then run the `checked` command it prints. A note
+  that still holds needs no edit and no commit.
 - Name the file a note is about in backticks, as narrowly as you can. That
   link is what brings the note back when the file changes.
 - Write "tracked as" and the entry's id in a note about a temporary

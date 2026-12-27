@@ -42,29 +42,36 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/flake-key.sh"
 unset $(git rev-parse --local-env-vars)
 cd "$root"
 
-# CI fails while Claude's notes are behind the repo, so offer to bring them
-# up to date first
+# Offer to have Claude check its notes against what's being pushed. The push
+# only stops if a note needed changing. CI fails for a wrong note, but can
+# only point out one that may be out of date.
+notes="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/notes.sh"
 for commit in ${commits[@]+"${commits[@]}"}; do
   git cat-file -e "$commit:.githooks/lib/notes.sh" 2>/dev/null || continue
   echo "Checking Claude's notes on ${commit:0:7} …"
-  if report=$("$(dirname "${BASH_SOURCE[0]}")/lib/notes.sh" check "$commit"); then
+  if report=$("$notes" check "$commit"); then
     echo "$report"
     continue
   fi
   echo "$report"
   [ -z "${CLAUDECODE:-}" ] || exit 1
   if [ "$commit" = "$(git rev-parse HEAD)" ] && { : </dev/tty; } 2>/dev/null; then
-    printf 'Have Claude go through these notes now? [Y/n] ' >/dev/tty
+    printf 'Have Claude check these notes now? [Y/n] ' >/dev/tty
     answer=""
     read -r answer </dev/tty || true
     case "$answer" in
-      n | N) ;;
+      n | N) continue ;;
+    esac
+    status=0
+    "$notes" update </dev/null || status=$?
+    case "$status" in
+      0) echo "Nothing to commit. If GitHub has closed the connection by now, push again: this won't be asked twice." ;;
+      3)
+        echo "Not pushed, as some notes changed. Look them over with git diff HEAD -- .claude, then commit and push."
+        exit 1
+        ;;
       *)
-        if .githooks/lib/notes.sh update </dev/null; then
-          echo "Not pushed. Look over the changes with git diff HEAD -- .claude, then commit and push."
-        else
-          echo "Not pushed, as Claude couldn't finish. Push again and answer n to leave the notes for now."
-        fi
+        echo "Not pushed, as Claude couldn't finish. Push again and answer n to leave the notes for now."
         exit 1
         ;;
     esac

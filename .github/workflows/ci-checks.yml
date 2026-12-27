@@ -127,8 +127,10 @@ jobs:
           nix run --inputs-from . nixpkgs#gitleaks -- git --redact --config .github/gitleaks.toml
 
   # Runs on every change, as any file can be one that Claude's notes
-  # describe. It only checks: Claude updates the notes before a push. The
-  # history is there to tell a real change from one to comments.
+  # describe. A note that doesn't match the repo fails. One about something
+  # the branch changed is only pointed out, as whether it still holds was for
+  # Claude to say before the push, and that isn't recorded in the repo. The
+  # history is there to find what the branch changed.
   notes-check:
     name: Claude's notes are up to date
     runs-on: ubuntu-latest
@@ -137,7 +139,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - run: .githooks/lib/notes.sh check
+      - run: |
+          status=0
+          .githooks/lib/notes.sh check || status=$?
+          if [ "$status" -eq 2 ]; then
+            echo "::notice title=Claude's notes::This changes files that some notes describe. The log lists them, in case they weren't checked before the push."
+            exit 0
+          fi
+          exit "$status"
 
   flake-secrets-check:
     name: full flake check (with secrets)
