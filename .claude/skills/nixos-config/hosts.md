@@ -87,6 +87,11 @@ M2 MacBook Air on nix-darwin.
   Access grant; without the grant restic exits 3 and the job notifies
   "Backup incomplete". `features/services/restic-backup/_darwin.nix` says
   why a copy of `/bin/bash` can't do that job.
+- "Operation not permitted" on a few files, while Mail and Messages back up
+  fine, means the screen was locked, not that the grant is missing. macOS
+  encrypts those files until an unlock, and it first failed a backup on
+  2026-12-26. The job now finishes such a backup after the next unlock, so
+  don't exclude the files.
 - As of 2026-12-17, the bootstrap README's macbook restore hasn't been run
   end to end.
 - restic is patched to skip an attribute that macOS sets on every folder in
