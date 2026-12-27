@@ -66,6 +66,11 @@ in
     # Idle sleep waits for a run to finish
     inhibitsSleep = true;
 
+    # Every 15 minutes, so a short session at the Mac is still long enough to
+    # finish a backup that found files locked with the screen. A try with
+    # nothing to do quits straight away.
+    interval = 900;
+
     startCalendarInterval = [
       {
         Hour = 3;
