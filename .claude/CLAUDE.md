@@ -21,6 +21,17 @@ deploy a server. If required, request it to be handled manually.
 
 When a session learns something durable about the repo or a host, add it to
 those skills in the same change, as what one machine's memory holds doesn't
-reach the others. A change can also leave these notes behind: the commit
-hook says which, and the `nixos-config` skill says what to do. If an edit to
-them is blocked, ask me straight away.
+reach the others. A change can also leave these notes behind, so check them
+before handing work over, whoever commits it. The `nixos-config` skill says
+how. If an edit to them is blocked, ask me straight away.
+
+Before proposing or building anything here, work out how I'd use it day to
+day, and judge the design by that rather than by whether it works once:
+
+- Go through the ordinary cases as well as the failures: nothing needs
+  doing, two branches touch the same thing, a rebase, the other machine, a
+  merge. Count what each one costs me in commits, prompts and waiting.
+- Look for a simpler or established way first, and tell me the weak points
+  and what you rejected before I agree to it, not after.
+- Try it through the real workflow before calling it done, and say plainly
+  what you couldn't test.
