@@ -60,6 +60,13 @@ Past problems:
   `intermapRegisterDmaMapping: Failed to insert new mapping node` and a
   crash in `btreeUnlink`. `features/hardware/nvidia` patches the open
   module for it, tracked as `nvidia-open-dma-mapping`.
+- Podman's user socket failed from the November 2026 reinstall until
+  2026-12-28. The restore had brought back a link in
+  `~/.config/systemd/user` to a Podman that was no longer in the store, and
+  systemd reads that folder before `/etc/systemd/user`. If a user unit is
+  `not-found` though NixOS provides it, run
+  `find ~/.config/systemd/user -xtype l`. Snapshots from before that date
+  still hold the links.
 
 ## macbook
 

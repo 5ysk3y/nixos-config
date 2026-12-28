@@ -95,6 +95,9 @@ in
       "${home}/.config/emacs/.local/cache/eln" # native-compiled code
       "${home}/.config/emacs/.local/cache/comp"
       "${home}/.wine" # user folders are empty; nothing in it is user data
+      # User services: Home Manager recreates them, and an old link restored
+      # here hides the unit NixOS provides
+      "${home}/.config/systemd/user"
 
       # Discord and Cider (Electron): caches, logs and crash reports only.
       # Settings, logins (Local Storage, Cookies), Cider's themes, plugins
