@@ -101,6 +101,12 @@ M2 MacBook Air on nix-darwin.
   don't exclude the files.
 - Overnight backups only run while it's plugged in, as macOS ends its brief
   wakes on battery whatever a program asks for.
+- Apps hanging for 20 to 30 seconds after a wake, with `socketfilterfw`
+  using CPU, came from Nix's store optimisation, which is why
+  `features/core/system/nix/_module.nix` turns it off on macOS. On
+  2026-12-28 `/nix/store/.links` held 861,000 files, and macOS read them all
+  whenever it identified Syncthing. `lsof -d txt` shows whether a program is
+  running from there.
 - As of 2026-12-17, the bootstrap README's macbook restore hasn't been run
   end to end.
 - restic is patched to skip an attribute that macOS sets on every folder in

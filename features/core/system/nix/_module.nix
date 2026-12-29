@@ -21,8 +21,13 @@
     # <nixpkgs> resolves through the flake registry.
     channel.enable = false;
 
+    # Not on macOS. This hard-links identical files into /nix/store/.links,
+    # and macOS can then receive the .links path for a running program rather
+    # than its Nix store path. It reads the whole folder each time it
+    # identifies that program, which took 32 seconds and froze apps that were
+    # waiting on it.
     optimise = {
-      automatic = true;
+      automatic = pkgs.stdenv.hostPlatform.isLinux;
     };
 
     settings = {
