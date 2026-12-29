@@ -99,6 +99,8 @@ M2 MacBook Air on nix-darwin.
   encrypts those files until an unlock, and it first failed a backup on
   2026-12-26. The job now finishes such a backup after the next unlock, so
   don't exclude the files.
+- Overnight backups only run while it's plugged in, as macOS ends its brief
+  wakes on battery whatever a program asks for.
 - As of 2026-12-17, the bootstrap README's macbook restore hasn't been run
   end to end.
 - restic is patched to skip an attribute that macOS sets on every folder in

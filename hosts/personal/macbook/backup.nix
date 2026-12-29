@@ -47,8 +47,10 @@ in
   };
 
   # Wake the Mac at 03:00 each night, so a backup can run while it isn't in
-  # use; the extra try below is two minutes later. A trial: if the overnight
-  # backups don't happen, remove this and the startCalendarInterval entry.
+  # use; the extra try below is two minutes later. That only works while it's
+  # plugged in, as macOS won't stay awake for it on battery. A trial: if the
+  # overnight backups don't happen, remove this and the startCalendarInterval
+  # entry.
   # `pmset repeat` replaces any other repeating power schedule.
   system.activationScripts.postActivation.text = lib.mkAfter ''
     /usr/bin/pmset repeat wake MTWRFSU 03:00:00
