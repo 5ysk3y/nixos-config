@@ -7,7 +7,9 @@
 # A laptop is often asleep or away, so a backup doesn't run at a set time.
 # launchd tries every `interval` seconds, and a try only backs up when the
 # last success is older than `minInterval`, the battery isn't low and the
-# prepare step (for example a reachability check) doesn't skip it. The
+# prepare step (for example a reachability check) doesn't skip it. On
+# battery it also has to be fully awake: asleep, it can only back up while
+# plugged in, which is Time Machine's rule under Power Nap too. The
 # first chance each day at home is then taken, whenever it comes.
 #
 # macOS's privacy controls stop a background job reading ~/Desktop,
@@ -148,6 +150,12 @@ let
           echo "$(/bin/date '+%F %T') battery at $level%; skipping"
           exit 0
         fi
+        # A dark wake, where the Mac wakes for a few seconds with its display
+        # off, has no graphics. On battery macOS ends it regardless of
+        # caffeinate, which would cut a backup off. (`pmset disablesleep` would
+        # hold it, but also with the lid shut in a bag.) Quiet, as there are
+        # several an hour.
+        /usr/bin/pmset -g systemstate | /usr/bin/grep -q Graphics || exit 0
       fi
 
       # fail <message> [<notification title>]
@@ -172,8 +180,9 @@ let
 
       echo "== $(/bin/date '+%F %T') starting"
 
-      # Keeps the Mac from idle-sleeping until this script exits
-      ${lib.optionalString b.inhibitsSleep "/usr/bin/caffeinate -i -w $$ &"}
+      # Keeps the Mac awake until this script exits: -i while it's fully awake,
+      # and -s in a dark wake, which macOS only honours on mains power
+      ${lib.optionalString b.inhibitsSleep "/usr/bin/caffeinate -i -s -w $$ &"}
 
       ${resticEnv b}
 
