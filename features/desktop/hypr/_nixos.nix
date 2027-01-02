@@ -1,5 +1,7 @@
 { config, ... }:
 {
+  imports = [ ./_quit-apps.nix ];
+
   programs = {
     hyprland.enable = true;
     # GTK settings, which Home Manager writes to dconf

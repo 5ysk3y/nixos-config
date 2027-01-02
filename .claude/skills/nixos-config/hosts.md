@@ -67,6 +67,15 @@ Past problems:
   `not-found` though NixOS provides it, run
   `find ~/.config/systemd/user -xtype l`. Snapshots from before that date
   still hold the links.
+- Reboots waited 90 seconds on "Session 3 of User rickie" in December
+  2026. Jellyfin Desktop hung partway through quitting, after Hyprland had
+  exited beside it. With Hyprland up it quits in under half a second, but
+  killing a headless cage under it didn't reproduce the hang, so the exact
+  cause isn't known. `features/desktop/hypr/_quit-apps.nix` quits apps
+  before the session stops. To see which app held up a reboot, run
+  `journalctl -b -1 -g 'still running|Killing process'`. UWSM would order
+  this too, but was turned down: every launch would need a `uwsm app`
+  prefix, and it would replace little of the setup here.
 
 ## macbook
 
