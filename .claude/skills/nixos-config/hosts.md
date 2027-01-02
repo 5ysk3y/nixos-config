@@ -126,6 +126,14 @@ fetch the private `nix-secrets` input.
   servers' VLANs can't reach haproxy, so they fetch from its address, and
   a new server needs adding to the allowlist in
   `features/servers/attic-server`.
+- Pushes to `attic` are the slow part of a full CI build, not pulls. With
+  128 KiB chunks, gibson's took from 3 to 80 minutes in November and
+  December 2026, and the macbook's LAN uploads never reached 10 MiB/s. If
+  they're still slow with 1 MiB chunks, look next at attic issue 382:
+  atticd loses its SQLite tuning when it reopens its database connection.
+- Compared on 2026-12-30 and kept attic: Harmonia only serves a machine's
+  own store and takes no uploads. niks3 suits parallel CI better, but needs
+  PostgreSQL and an S3 server, and memory is what the homelab is short of.
 - `thevault` runs Vaultwarden.
 - `ca` runs step-ca, the private ACME CA, on the mgmt VLAN. Its policy
   allows only one-level `*.home.arpa` names: `a.b.home.arpa` is refused.

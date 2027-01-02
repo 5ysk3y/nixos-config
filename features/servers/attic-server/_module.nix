@@ -22,17 +22,27 @@
         type = "local";
         path = "/mnt/attic-cache";
       };
-      # attic's documented sizes (book/src/admin-guide/chunking.md). Each
-      # chunk is its own database writes, and the server uploads up to 10
-      # of a NAR's chunks at once against SQLite's single writer; smaller
-      # chunks made large NARs fail with "database is locked" and
-      # connection-pool timeouts. Changing these stops existing chunks
-      # being reused until the cache turns over (2-week retention).
+      # 8 times attic's documented sizes (book/src/admin-guide/chunking.md).
+      # Each chunk is its own file on the NFS share and several database
+      # writes, and every client's uploads share SQLite's single writer, so
+      # small chunks made CI's pushes slow and failed large NARs with
+      # "database is locked". Bigger chunks deduplicate less. Changing these
+      # stops existing chunks being reused until the cache turns over
+      # (2-week retention).
       chunking = {
-        nar-size-threshold = 131072;
-        min-size = 65536;
-        avg-size = 131072;
-        max-size = 262144;
+        nar-size-threshold = 1048576;
+        min-size = 524288;
+        avg-size = 1048576;
+        max-size = 2097152;
+      };
+      # attic compresses up to 10 chunks at once per upload, and the
+      # container has 1 GB of memory. Level 3 needs about 35 MB for that
+      # where attic's default, 8, needs 87, and is about 4 times faster. At
+      # this chunk size the files still come out no bigger than level 8 made
+      # them from 128 KiB chunks.
+      compression = {
+        type = "zstd";
+        level = 3;
       };
       garbage-collection = {
         interval = "12 hours";
