@@ -148,26 +148,34 @@ return function(WS, vars)
   ------------------------------------------------------------------------
   -- WINDOW RULES: workspace placement
   ------------------------------------------------------------------------
+  -- "silent" opens a window on its workspace without taking me there, so an
+  -- app that is slow to start doesn't pull me away from what I've moved on
+  -- to. It still gets focus if I'm on that workspace. Terminals, password
+  -- prompts and mpv leave it out, as I use those as soon as they open.
+  local function on_ws(name)
+    return "name:" .. name .. " silent"
+  end
+
   hl.window_rule({ match = { class = ".*" }, suppress_event = "maximize" })
   hl.window_rule({ match = { class = "^(gcr-prompter)$" }, workspace = "name:" .. WS.WS1 })
   hl.window_rule({ match = { class = "^(kitty)$" }, workspace = "name:" .. WS.WS1 })
-  hl.window_rule({ match = { class = "^(.*)(qutebrowser)(.*)" }, workspace = "name:" .. WS.WS2 })
-  hl.window_rule({ match = { class = "^(.*)(com.anthropic.Claude)(.*)" }, workspace = "name:" .. WS.WS2 })
-  hl.window_rule({ match = { tag = "game_launcher" }, workspace = "name:" .. WS.WS3 })
-  hl.window_rule({ match = { tag = "game" }, workspace = "name:" .. WS.WS3 })
-  hl.window_rule({ match = { class = "^(steam)$" }, center = true, workspace = "name:" .. WS.WS3 })
-  hl.window_rule({ match = { class = "XIVLauncher.Core" }, float = true, center = true, size = { 1176, 642 }, workspace = "name:" .. WS.WS3 })
-  hl.window_rule({ match = { class = "^(battle.net.exe)$" }, float = true, center = true, fullscreen_state = "0 0", size = { 1481, 867 }, workspace = "name:" .. WS.WS3 })
-  hl.window_rule({ match = { class = "^(spicy)$" }, workspace = "name:" .. WS.WS4, fullscreen = true, idle_inhibit = "fullscreen" })
-  hl.window_rule({ match = { class = [[^\.?virt-manager(-wrapped)?$]] }, workspace = "name:" .. WS.WS4, float = true, center = true, size = { 970, 560 } })
-  hl.window_rule({ match = { class = "^(burp-StartBurp|firefox)$" }, workspace = "name:" .. WS.WS4 })
-  hl.window_rule({ match = { class = "^(discord)(.*)" }, workspace = "name:" .. WS.WS5 })
-  hl.window_rule({ match = { class = "^(signal)$" }, workspace = "name:" .. WS.WS5 })
-  hl.window_rule({ match = { class = "^(cider)$" }, workspace = "name:" .. WS.WS6 })
+  hl.window_rule({ match = { class = "^(.*)(qutebrowser)(.*)" }, workspace = on_ws(WS.WS2) })
+  hl.window_rule({ match = { class = "^(.*)(com.anthropic.Claude)(.*)" }, workspace = on_ws(WS.WS2) })
+  hl.window_rule({ match = { tag = "game_launcher" }, workspace = on_ws(WS.WS3) })
+  hl.window_rule({ match = { tag = "game" }, workspace = on_ws(WS.WS3) })
+  hl.window_rule({ match = { class = "^(steam)$" }, center = true, workspace = on_ws(WS.WS3) })
+  hl.window_rule({ match = { class = "XIVLauncher.Core" }, float = true, center = true, size = { 1176, 642 }, workspace = on_ws(WS.WS3) })
+  hl.window_rule({ match = { class = "^(battle.net.exe)$" }, float = true, center = true, fullscreen_state = "0 0", size = { 1481, 867 }, workspace = on_ws(WS.WS3) })
+  hl.window_rule({ match = { class = "^(spicy)$" }, workspace = on_ws(WS.WS4), fullscreen = true, idle_inhibit = "fullscreen" })
+  hl.window_rule({ match = { class = [[^\.?virt-manager(-wrapped)?$]] }, workspace = on_ws(WS.WS4), float = true, center = true, size = { 970, 560 } })
+  hl.window_rule({ match = { class = "^(burp-StartBurp|firefox)$" }, workspace = on_ws(WS.WS4) })
+  hl.window_rule({ match = { class = "^(discord)(.*)" }, workspace = on_ws(WS.WS5) })
+  hl.window_rule({ match = { class = "^(signal)$" }, workspace = on_ws(WS.WS5) })
+  hl.window_rule({ match = { class = "^(cider)$" }, workspace = on_ws(WS.WS6) })
   hl.window_rule({ match = { class = "^(.*)(mpv)(.*)$" }, workspace = "name:" .. WS.WS6, float = true, keep_aspect_ratio = true, fullscreen = true })
-  hl.window_rule({ match = { class = "^(.*)(org.jellyfin.JellyfinDesktop)(.*)$" }, workspace = "name:" .. WS.WS6 })
-  hl.window_rule({ match = { class = "^(bitwarden)$" }, workspace = "name:" .. WS.WS7 })
-  hl.window_rule({ match = { class = "^(.*)(obs)(.*)$" }, workspace = "name:" .. WS.WS8 })
+  hl.window_rule({ match = { class = "^(.*)(org.jellyfin.JellyfinDesktop)(.*)$" }, workspace = on_ws(WS.WS6) })
+  hl.window_rule({ match = { class = "^(bitwarden)$" }, workspace = on_ws(WS.WS7) })
+  hl.window_rule({ match = { class = "^(.*)(obs)(.*)$" }, workspace = on_ws(WS.WS8) })
 
   ------------------------------------------------------------------------
   -- WINDOW RULES: floating / sizing quirks
@@ -183,7 +191,7 @@ return function(WS, vars)
     match = { class = "^(steam)$", title = "^(Special Offers)(.*)$" },
     float = true,
     size = { 1059, 735 },
-    workspace = "name:" .. WS.WS3,
+    workspace = on_ws(WS.WS3),
   })
   -- Wine shows its system tray as a small window of its own, as Hyprland has
   -- no tray it can dock into. It goes to a special workspace that is never
@@ -192,13 +200,13 @@ return function(WS, vars)
   -- System Tray.
   hl.window_rule({ match = { class = "^(explorer\\.exe)$", title = "^$" }, workspace = "special:wine-tray silent", no_focus = true })
   hl.window_rule({ match = { title = "^(Wine System Tray)$" }, workspace = "special:wine-tray silent", no_focus = true })
-  hl.window_rule({ match = { class = "^(gamescope)$" }, no_blur = true, workspace = "name:" .. WS.WS3 })
-  hl.window_rule({ match = { title = "^(007 First Light)$" }, no_blur = true, workspace = "name:" .. WS.WS3 })
+  hl.window_rule({ match = { class = "^(gamescope)$" }, no_blur = true, workspace = on_ws(WS.WS3) })
+  hl.window_rule({ match = { title = "^(007 First Light)$" }, no_blur = true, workspace = on_ws(WS.WS3) })
   -- Every Proton game's windows have class steam_app_<appid>. The tag-based
   -- workspace rules above never match them, as the tags are added further
   -- down, so without this a game that remaps its window opens on whichever
   -- monitor the cursor is on.
-  hl.window_rule({ match = { class = "^(steam_app_[0-9]+)$" }, no_blur = true, workspace = "name:" .. WS.WS3 })
+  hl.window_rule({ match = { class = "^(steam_app_[0-9]+)$" }, no_blur = true, workspace = on_ws(WS.WS3) })
 
   ------------------------------------------------------------------------
   -- WINDOW RULES: idle inhibit
