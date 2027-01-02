@@ -136,7 +136,7 @@ check_github_items() {
   local items_json="$1" item_type="$2"
   local all_done=true
   while IFS= read -r item; do
-    local repo number state merged merge_commit_sha api_response repo_short landed closing_commit reached_terminal_state landed_rc
+    local repo number state merged merge_commit_sha api_response repo_short landed closing_commit reached_terminal_state landed_rc url_path link
     repo=$(echo "$item" | jq -r '.repo')
     number=$(echo "$item" | jq -r '.number')
     repo_short="${repo##*/}"
@@ -191,16 +191,20 @@ check_github_items() {
     elif [ "$item_type" = "issue" ] && [ "$state" = "closed" ]; then
       reached_terminal_state=true
     fi
-    # stdout only — this line is captured into REPORT_LINES via $()
+    # GitHub's pages are at /pull/<n> but /issues/<n>
+    url_path="$item_type"
+    [ "$item_type" = "issue" ] && url_path="issues"
     # Uses redirect.github.com (no backlink) and plain link text (no owner/repo#N)
+    link="[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${url_path}/${number})"
+    # stdout only — this line is captured into REPORT_LINES via $()
     case "$landed" in
-      yes) echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}/${number}): \`${state}\` — landed in locked nixpkgs" ;;
-      no)  echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}/${number}): \`${state}\` — NOT yet landed in locked nixpkgs" ;;
+      yes) echo "${link}: \`${state}\` — landed in locked nixpkgs" ;;
+      no)  echo "${link}: \`${state}\` — NOT yet landed in locked nixpkgs" ;;
       *)
         if [ "$reached_terminal_state" = true ]; then
-          echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}/${number}): \`${state}\` — landing status unverified"
+          echo "${link}: \`${state}\` — landing status unverified"
         else
-          echo "[${repo_short} ${item_type} ${number}](https://redirect.github.com/${repo}/${item_type}/${number}): \`${state}\`"
+          echo "${link}: \`${state}\`"
         fi
         ;;
     esac
