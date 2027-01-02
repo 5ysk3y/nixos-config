@@ -47,7 +47,9 @@ let
         # Together the pairs fall away below 300 Hz, by 6-7 dB at
         # 100-200 Hz. Lifting the monitor's woofer brings that up by about
         # 3 dB, and asking it for more barely gains anything. If the
-        # monitor rattles at high volume, lower Gain.
+        # monitor rattles at high volume, lower Gain. The boost has no
+        # headroom taken off first, so loud bass near full volume can also
+        # clip, which sounds like distortion rather than a rattle.
         {
           name = "bass";
           label = "bq_lowshelf";
@@ -84,7 +86,9 @@ let
               name = "delay";
               label = "delay";
               config."max-delay" = maxDelay;
-              control."Delay (s)" = speaker.delayMs / 1000;
+              # A float divisor, so a whole-number delayMs isn't rounded
+              # down to no delay by integer division
+              control."Delay (s)" = speaker.delayMs / 1000.0;
             }
           ];
           names = map (n: n.name) nodes;
