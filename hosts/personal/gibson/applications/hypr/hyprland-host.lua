@@ -132,16 +132,30 @@ return function(WS, vars)
   hl.bind("SUPER + 8", hl.dsp.focus({ workspace = "name:" .. WS.WS8 }))
   hl.bind("SUPER + 9", hl.dsp.focus({ workspace = "name:" .. WS.WS9 }))
   hl.bind("SUPER + 0", hl.dsp.focus({ workspace = "name:" .. WS.WS0 }))
-  hl.bind("SUPER + SHIFT + 1", hl.dsp.window.move({ workspace = "name:" .. WS.WS1 }))
-  hl.bind("SUPER + SHIFT + 2", hl.dsp.window.move({ workspace = "name:" .. WS.WS2 }))
-  hl.bind("SUPER + SHIFT + 3", hl.dsp.window.move({ workspace = "name:" .. WS.WS3 }))
-  hl.bind("SUPER + SHIFT + 4", hl.dsp.window.move({ workspace = "name:" .. WS.WS4 }))
-  hl.bind("SUPER + SHIFT + 5", hl.dsp.window.move({ workspace = "name:" .. WS.WS5 }))
-  hl.bind("SUPER + SHIFT + 6", hl.dsp.window.move({ workspace = "name:" .. WS.WS6 }))
-  hl.bind("SUPER + SHIFT + 7", hl.dsp.window.move({ workspace = "name:" .. WS.WS7 }))
-  hl.bind("SUPER + SHIFT + 8", hl.dsp.window.move({ workspace = "name:" .. WS.WS8 }))
-  hl.bind("SUPER + SHIFT + 9", hl.dsp.window.move({ workspace = "name:" .. WS.WS9 }))
-  hl.bind("SUPER + SHIFT + 0", hl.dsp.window.move({ workspace = "name:" .. WS.WS0 }))
+  -- Moving a pinned window and following it in one step makes Hyprland (0.57.2)
+  -- unpin it and lose track of its fullscreen state, so follow it separately
+  local function send_to(name)
+    return function()
+      local w = hl.get_active_window()
+      if w and w.pinned then
+        hl.dispatch(hl.dsp.window.move({ workspace = "name:" .. name, follow = false }))
+        hl.dispatch(hl.dsp.focus({ workspace = "name:" .. name }))
+        hl.dispatch(hl.dsp.focus({ window = w }))
+      else
+        hl.dispatch(hl.dsp.window.move({ workspace = "name:" .. name }))
+      end
+    end
+  end
+  hl.bind("SUPER + SHIFT + 1", send_to(WS.WS1))
+  hl.bind("SUPER + SHIFT + 2", send_to(WS.WS2))
+  hl.bind("SUPER + SHIFT + 3", send_to(WS.WS3))
+  hl.bind("SUPER + SHIFT + 4", send_to(WS.WS4))
+  hl.bind("SUPER + SHIFT + 5", send_to(WS.WS5))
+  hl.bind("SUPER + SHIFT + 6", send_to(WS.WS6))
+  hl.bind("SUPER + SHIFT + 7", send_to(WS.WS7))
+  hl.bind("SUPER + SHIFT + 8", send_to(WS.WS8))
+  hl.bind("SUPER + SHIFT + 9", send_to(WS.WS9))
+  hl.bind("SUPER + SHIFT + 0", send_to(WS.WS0))
   hl.bind("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
   hl.bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 
@@ -318,6 +332,88 @@ return function(WS, vars)
       if w.class == pair[1] or w.class == pair[2] then
         join_group(pair[1], pair[2])
       end
+    end
+  end)
+
+  ------------------------------------------------------------------------
+  -- FLOATING VIDEO
+  ------------------------------------------------------------------------
+  -- Out of fullscreen, mpv sits in the bottom right corner of its monitor and
+  -- is pinned, so it stays in view on every workspace there. It's pinned here
+  -- rather than by a window rule, as with the rule it sometimes opened on the
+  -- wrong workspace. allow_pin_fullscreen unpins it while it's fullscreen.
+  hl.config({ binds = { allow_pin_fullscreen = true } })
+
+  -- Tiled windows end 16px from the right of the monitor and 11px from the
+  -- bottom, so these put the video 5px (gaps_in) inside them on both sides
+  local VIDEO_RIGHT, VIDEO_BOTTOM = 21, 16
+  local placed_on = {} -- window address -> the monitor it was last placed on
+
+  local function is_video(w)
+    return w and w.class and w.class:find("mpv") ~= nil
+  end
+
+  -- Only places a video that's new to the monitor, so one I've moved by hand
+  -- stays where I put it.
+  local function place_video(w)
+    if not is_video(w) or not w.floating or w.fullscreen ~= 0 then
+      return
+    end
+    local m = w.monitor
+    if not m or (w.pinned and placed_on[w.address] == m.name) then
+      return
+    end
+    placed_on[w.address] = m.name
+    local monitor_w, monitor_h = m.width / m.scale, m.height / m.scale
+    local width = math.floor(monitor_w / 4)
+    local height = math.floor(width * w.size.y / w.size.x)
+    hl.dispatch(hl.dsp.window.resize({ x = width, y = height, window = w }))
+    hl.dispatch(hl.dsp.window.move({
+      x = m.x + monitor_w - width - VIDEO_RIGHT,
+      y = m.y + monitor_h - height - VIDEO_BOTTOM,
+      window = w,
+    }))
+    hl.dispatch(hl.dsp.window.pin({ action = "enable", window = w }))
+  end
+
+  -- Both events fire before the window has its new size and monitor
+  local function place_video_soon(w)
+    if is_video(w) then
+      hl.timer(function()
+        place_video(w)
+      end, { timeout = 50, type = "oneshot" })
+    end
+  end
+  hl.on("window.fullscreen", place_video_soon)
+  hl.on("window.move_to_workspace", place_video_soon)
+
+  -- Hyprland leaves focus on a pinned window when the workspace changes, so
+  -- what I type would go to the video. Give it to the window I last used on
+  -- the new workspace.
+  hl.on("workspace.active", function(ws)
+    local video = hl.get_active_window()
+    if not (is_video(video) and video.pinned) then
+      return
+    end
+    local last
+    for _, w in ipairs(hl.get_windows({ workspace = ws })) do
+      if not w.pinned and (not last or w.focus_history_id < last.focus_history_id) then
+        last = w
+      end
+    end
+    if last then
+      hl.dispatch(hl.dsp.focus({ window = last }))
+    end
+  end)
+
+  -- A fullscreen video took me to its workspace, so go back when it closes
+  hl.on("window.close", function(w)
+    if not is_video(w) then
+      return
+    end
+    placed_on[w.address] = nil
+    if not w.pinned then
+      hl.dispatch(hl.dsp.focus({ workspace = "m-1" }))
     end
   end)
 
