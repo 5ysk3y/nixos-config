@@ -11,18 +11,25 @@ MODE is what to fill or copy for the current site:
 
 It finds the logins whose saved URIs match the page's site, the way
 Bitwarden matches them by default: the same base domain, so a login for
-github.com also matches gist.github.com. One match is used straight away;
-several, or --pick, open a picker. With no match it offers every login.
+github.com also matches gist.github.com. Domains that Bitwarden lists as
+sharing a login, such as google.com and youtube.com, match each other too.
+One match is used straight away; several, or --pick, open a picker.
 
 Values are filled through qutebrowser's JavaScript, not typed as keys.
 With --copy they go on the clipboard instead, and are cleared again after
 a while if the clipboard still holds them.
+
+Filling never puts a login into a site it isn't saved for, which is what
+stops a lookalike site from getting one. With no match, only --copy offers
+every login, as pasting it is a deliberate step. A login saved only for
+https:// isn't filled into an http:// page either.
 
 The tool paths below are filled in by Nix (features/apps/qutebrowser).
 """
 
 import argparse
 import base64
+import ipaddress
 import json
 import os
 import subprocess
@@ -34,6 +41,8 @@ from publicsuffixlist import PublicSuffixList
 
 RBW = "@rbw@"
 FILL_JS = "@fillJs@"
+# Bitwarden's groups of domains that share a login
+SHARED_DOMAINS = "@sharedDomains@"
 # A picker that reads one entry per line and prints the chosen line's index
 PICKER = json.loads("""@picker@""")
 CLIP_COPY = json.loads("""@clipCopy@""")
@@ -47,6 +56,13 @@ ON_UNLOCK = json.loads("""@onUnlock@""")
 CLEAR_AFTER = {"username": 0, "password": 30, "totp": 45}
 
 PSL = PublicSuffixList()
+
+with open(SHARED_DOMAINS, encoding="utf-8") as f:
+    DOMAIN_GROUP = {
+        domain: number
+        for number, group in enumerate(json.load(f))
+        for domain in group["domains"]
+    }
 
 
 class Qute:
@@ -118,10 +134,19 @@ def uri_host(uri):
         return ""
 
 
+def is_ip(host):
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return True
+
+
 def base_domain(host):
-    # None for hosts with no registrable domain: IP addresses, localhost,
-    # single-label names on a home network
-    return PSL.privatesuffix(host)
+    # None for hosts with no registrable domain: localhost and single-label
+    # names on a home network, and IP addresses, which the list would read
+    # as domains ending in their last two numbers
+    return None if is_ip(host) else PSL.privatesuffix(host)
 
 
 def match_rank(page_host, entry_host):
@@ -130,11 +155,14 @@ def match_rank(page_host, entry_host):
         return None
     if entry_host == page_host:
         return 0
-    if page_host.endswith("." + entry_host):
+    if not is_ip(page_host) and page_host.endswith("." + entry_host):
         return 1
     page_base = base_domain(page_host)
-    if page_base and page_base == base_domain(entry_host):
+    entry_base = base_domain(entry_host)
+    if page_base and page_base == entry_base:
         return 2
+    if page_base in DOMAIN_GROUP and DOMAIN_GROUP[page_base] == DOMAIN_GROUP.get(entry_base):
+        return 3
     return None
 
 
@@ -150,6 +178,40 @@ def matching_logins(logins, page_host):
             ranked.append((min(ranks), entry))
     ranked.sort(key=lambda r: (r[0], label(r[1]).lower()))
     return [entry for _, entry in ranked]
+
+
+def candidates_for(logins, host, copy):
+    """The logins to choose from, and whether they match the page.
+
+    A fill only ever chooses among logins saved for the page's site. Every
+    login is offered only for a copy.
+    """
+    matches = matching_logins(logins, host) if host else []
+    if matches:
+        return matches, True
+    if not copy:
+        raise Fail(
+            f"no login is saved for {host or 'this page'}, so none is filled. "
+            "To use another one, copy it with the ,y bindings"
+        )
+    return logins, False
+
+
+def downgrade(page_url, entry):
+    """Whether the page is plain http while the entry is saved only for https.
+
+    Only the entry's URIs matching the page count, and a bare domain
+    allows either scheme.
+    """
+    if urllib.parse.urlsplit(page_url).scheme != "http":
+        return False
+    host = uri_host(page_url)
+    schemes = {
+        urllib.parse.urlsplit(u).scheme if "://" in u else ""
+        for u in entry.get("uris") or []
+        if match_rank(host, uri_host(u)) is not None
+    }
+    return schemes == {"https"}
 
 
 def label(entry):
@@ -238,19 +300,24 @@ def run(args, qute):
     logins = [
         e for e in json.loads(rbw("list", "--raw").stdout) if e.get("type") == "Login"
     ]
-    matches = matching_logins(logins, host) if host else []
-    candidates = matches or logins
+    candidates, matched = candidates_for(logins, host, args.copy)
     if not candidates:
         raise Fail("the vault has no logins")
 
-    if len(matches) == 1 and not args.pick:
-        entry = matches[0]
+    if matched and len(candidates) == 1 and not args.pick:
+        entry = candidates[0]
     else:
-        if not matches:
+        if not matched:
             qute.info(f"rbw: no login saved for {host or 'this page'}, choose from all")
         entry = pick(candidates)
         if entry is None:
             return
+
+    if not args.copy and downgrade(args.url, entry):
+        raise Fail(
+            f"this page isn't encrypted (http) and {entry.get('name')} is saved "
+            "for https, so it isn't filled"
+        )
 
     data = json.loads(rbw("get", "--raw", entry["id"]).stdout).get("data") or {}
     values = {"username": data.get("username"), "password": data.get("password")}
