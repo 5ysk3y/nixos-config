@@ -52,7 +52,9 @@ For what each host is and the problems each has had, read
   flake's own outputs starts with `{ inputs }:`, and whatever imports it
   passes them with `lib.modules.importApply ./file.nix { inherit inputs; }`,
   the pattern flake-parts documents for module files that need the
-  flake's arguments.
+  flake's arguments. Imported by plain path, such a file fails to
+  evaluate. That happens most after rebasing a branch made before the
+  file took `{ inputs }:`, so run `nix flake check` after any rebase.
 - Set `nixpkgs.overlays` at system level, never in a Home Manager module,
   as `home-manager.useGlobalPkgs = true` ignores it there.
 - A temporary overlay lives in an `_overlay-entries.nix` as a `tracked`

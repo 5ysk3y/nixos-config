@@ -60,6 +60,29 @@ reaches a host, follow its name from `config.flake.modules` through
 - Anything secret or private about the setup in a public file.
 - Code that repeats a problem listed in the skill's `hosts.md`, such as
   state that a suspend or hibernate wake resets on gibson.
+- A module file that takes `{ inputs }:` imported by plain path instead of
+  through `lib.modules.importApply`. This happens most after rebasing a
+  branch across a change to how files get inputs.
+- Integer arithmetic where a fraction is meant, such as `ms / 1000`.
+
+For scripts, in whatever language:
+
+- Whether the logic does what its comments and docstring claim, case by
+  case, including the empty, missing and failed cases.
+- Error paths: a failed command or API call taken as success, or a
+  function whose exit status is that of its last test.
+- Quoting and injection, wherever outside text reaches a shell, a
+  command parser, JavaScript or a URL.
+
+For anything that handles credentials or secrets:
+
+- Whether a secret can reach the wrong place: another site (phishing
+  lookalikes, plain http), the world-readable Nix store, a process's
+  arguments, a log or the clipboard for longer than needed.
+- Whether a Claude Code session can read it: compare the paths it lives
+  at with the deny list in the Claude Code feature.
+- Plaintext copies left by a tool's own login command, which the config
+  meant to avoid.
 
 For a flake.lock update, also check the overlay audit, and read the
 upstream changes to anything on the hosts that broke before, such as
@@ -70,7 +93,16 @@ available, rather than trusting them.
 
 ## Reporting
 
-List real bugs first, each with the host it hits and how it fails. List
-efficiency findings, such as needless rebuilds or duplicate settings,
-after them, and keep style preferences out unless asked. Say which hosts
-were affected and which checks ran.
+Sort findings by these levels, and keep to their meanings so that "no
+bugs" says something definite:
+
+- **Bug**: fails today, or under a condition the report names, such as a
+  whole-number value or a missing monitor. Give the host it hits and how
+  it fails.
+- **Hardening**: nothing fails, but a mistake or an attacker gets further
+  than they should, such as a secret a session can read.
+- **Efficiency**: needless rebuilds, duplicate settings, dead code.
+
+Keep style preferences out unless asked. Say which hosts were affected,
+which checks ran and which files were read in full. Never call the
+repository bug free: say what was covered and what was found there.
