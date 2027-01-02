@@ -41,6 +41,9 @@ let
     # pass's store and the main store's private key (synced by Syncthing)
     "${dataHome}/pass"
     "${config.infra.host.syncthingPath}/Files/nix/gnupg"
+    # gpg's own private keys. Signing still works, as gpg-agent runs as a
+    # user service outside the sandbox and reads them itself.
+    "${homeDirectory}/.gnupg/private-keys-v1.d"
 
     # rbw (Bitwarden CLI): its config, vault cache and agent
     "${configHome}/rbw"
@@ -81,6 +84,9 @@ let
   secretFiles = [
     # jellyfin-mpv-shim's login, written by sops (features/apps/media)
     "${configHome}/jellyfin-mpv-shim/cred.json"
+    # attic's config, where `attic login` writes the token in plaintext on
+    # a host without the attic-client feature's own config
+    "${configHome}/attic/config.toml"
     # Claude Code's own OAuth credentials
     "${homeDirectory}/.claude/.credentials.json"
     # Shell history: anything ever typed or pasted at a prompt
@@ -117,6 +123,32 @@ in
       status=$?
       echo "claude-unattended: if the setup token has expired, run claude setup-token and replace services/claude-code/token in sops" >&2
       exit "$status"
+    '')
+
+    # nix eval without the nix-daemon, whose socket the Bash sandbox blocks.
+    # Staying in the sandbox keeps the secrets above out of reach, even of
+    # --impure. What's evaluated is kept in memory, and inputs already in
+    # /nix/store are read from there.
+    (pkgs.writeShellScriptBin "nix-eval" ''
+      set -euo pipefail
+      # The sandbox puts an unreadable device at .gitmodules in a repo
+      # without one, and Nix won't read a git flake past it. Evaluate a copy
+      # of the tracked files there instead.
+      if root=$(git rev-parse --show-toplevel 2>/dev/null) && [ -c "$root/.gitmodules" ]; then
+        prefix=$(git rev-parse --show-prefix)
+        copy=$(mktemp -d)
+        trap 'rm -rf "$copy"' EXIT
+        cd "$root"
+        git ls-files -z | while IFS= read -r -d "" file; do
+          if [ -e "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"; fi
+        done | xargs -0 cp -P --parents -t "$copy"
+        cd "$copy/$prefix"
+      fi
+      nix eval \
+        --extra-experimental-features read-only-local-store \
+        --store 'dummy://?read-only=false' \
+        --substituters 'local?read-only=true&trusted=true' \
+        "$@"
     '')
   ];
 
@@ -275,22 +307,11 @@ in
           enabled = true;
           # Refuse to start rather than quietly run commands unsandboxed
           failIfUnavailable = true;
-          # The Nix evaluation cache, which nix eval and nix build write to
+          # Nix's evaluation and download caches, which nix-eval writes to
           filesystem.allowWrite = [ "~/.cache/nix" ];
-          # Evaluating or building this repo's flake can't work sandboxed on
-          # Linux: the seccomp filter blocks the nix-daemon's Unix socket, and
-          # the placeholder the sandbox mounts over the protected .gitmodules
-          # breaks git flake fetching. These run unsandboxed (builds are
-          # still sandboxed by the daemon) but keep their permission prompts.
-          # `nix run` and `nix develop` are left out: they execute code.
-          excludedCommands = [
-            "nix eval *"
-            "nix build *"
-            "nix flake check *"
-            "nix flake show *"
-            "nix flake metadata *"
-            "nix fmt *"
-          ];
+          # Nothing is excluded from the sandbox: nix-eval above works inside
+          # it. Commands that need the nix-daemon, such as nix build, nix
+          # flake check and nix fmt, have to ask to run outside it.
         };
 
         # Context for auto mode's classifier. Kept to what it needs to judge
