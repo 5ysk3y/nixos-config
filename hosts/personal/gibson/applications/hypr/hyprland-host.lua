@@ -54,11 +54,13 @@ return function(WS, vars)
   ------------------------------------------------------------------------
   -- WORKSPACE RULES
   ------------------------------------------------------------------------
+  -- Each monitor starts on its default. Without one it starts on an empty
+  -- numbered workspace, and stays there as apps open without switching to theirs.
   hl.workspace_rule({ workspace = "name:" .. WS.WS1, monitor = "desc:BNQ BenQ EX2780Q 66L07726019", default = true })
-  hl.workspace_rule({ workspace = "name:" .. WS.WS2, monitor = "desc:BNQ BenQ GL2460 F1D09565SL0" })
+  hl.workspace_rule({ workspace = "name:" .. WS.WS2, monitor = "desc:BNQ BenQ GL2460 F1D09565SL0", default = true })
   hl.workspace_rule({ workspace = "name:" .. WS.WS3, monitor = "desc:BNQ BenQ EX2780Q 66L07726019" })
   hl.workspace_rule({ workspace = "name:" .. WS.WS4, monitor = "desc:BNQ BenQ EX2780Q 66L07726019" })
-  hl.workspace_rule({ workspace = "name:" .. WS.WS5, monitor = "desc:Ancor Communications Inc VG248 G6LMQS045879" })
+  hl.workspace_rule({ workspace = "name:" .. WS.WS5, monitor = "desc:Ancor Communications Inc VG248 G6LMQS045879", default = true })
   hl.workspace_rule({ workspace = "name:" .. WS.WS6, monitor = "desc:BNQ BenQ GL2460 F1D09565SL0" })
   hl.workspace_rule({ workspace = "name:" .. WS.WS7, monitor = "desc:Ancor Communications Inc VG248 G6LMQS045879" })
   hl.workspace_rule({ workspace = "name:" .. WS.WS8, monitor = "desc:Ancor Communications Inc VG248 G6LMQS045879" })
@@ -290,10 +292,11 @@ return function(WS, vars)
   -- its own in the old group (its partner was closed and reopened) is
   -- still moved: Group:add takes a window out of its current group.
   local GROUP_WITH = {
-    -- { joins, the app whose group it joins }
-    { "com.anthropic.Claude", "org.qutebrowser.qutebrowser" },
+    -- { joins, the app whose group it joins }. host_first shows the second app
+    -- rather than the one that joined last, while the desktop is starting.
+    { "com.anthropic.Claude", "org.qutebrowser.qutebrowser", host_first = true },
     { "org.jellyfin.JellyfinDesktop", "cider" },
-    { "signal", "discord" },
+    { "signal", "discord", host_first = true },
   }
 
   local function first_tiled(class)
@@ -327,10 +330,28 @@ return function(WS, vars)
     end
   end
 
+  local starting = false -- true for the first minute after login
+
+  local function show_host(joiner_class, host_class)
+    local host = first_tiled(host_class)
+    local joiner = first_tiled(joiner_class)
+    if not (host and joiner and host.group and joiner.group == host.group) then
+      return
+    end
+    for i, w in ipairs(host.group.members) do
+      if w.address == host.address then
+        hl.dispatch(hl.dsp.group.active({ index = i, window = host }))
+      end
+    end
+  end
+
   hl.on("window.open", function(w)
     for _, pair in ipairs(GROUP_WITH) do
       if w.class == pair[1] or w.class == pair[2] then
         join_group(pair[1], pair[2])
+        if starting and pair.host_first then
+          show_host(pair[1], pair[2])
+        end
       end
     end
   end)
@@ -421,6 +442,10 @@ return function(WS, vars)
   -- AUTOSTART
   ------------------------------------------------------------------------
   hl.on("hyprland.start", function()
+    starting = true
+    hl.timer(function()
+      starting = false
+    end, { timeout = 60000, type = "oneshot" })
     hl.exec_cmd("[group new lock] discord")
     hl.exec_cmd("[group new lock] cider-2")
     hl.exec_cmd("[group new lock] qutebrowser")
