@@ -54,11 +54,19 @@ let
         ];
       };
 
+  # Bitwarden's own list, which rbw doesn't sync. vaultwarden keeps a copy
+  # in its source, so it stays current with nixpkgs. The build fails if the
+  # file ever moves.
+  sharedDomains = pkgs.runCommand "bitwarden-shared-domains.json" { } ''
+    cp ${pkgs.vaultwarden.src}/src/static/global_domains.json $out
+  '';
+
   script =
     builtins.replaceStrings
       [
         "@rbw@"
         "@fillJs@"
+        "@sharedDomains@"
         "@picker@"
         "@clipCopy@"
         "@clipPaste@"
@@ -68,6 +76,7 @@ let
       [
         (lib.getExe rbw)
         "${./fill.js}"
+        "${sharedDomains}"
         (builtins.toJSON tools.picker)
         (builtins.toJSON tools.clipCopy)
         (builtins.toJSON tools.clipPaste)
