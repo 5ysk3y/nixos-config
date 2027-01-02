@@ -108,50 +108,37 @@
       meta = {
         strategy = "nixpkgs-issue";
         evalAttr = "mcp-nixos";
-        description = "Skips tests that fail in fastmcp, and in anthropic on macOS, so mcp-nixos builds";
-        systems = [
-          "aarch64-darwin"
-          "x86_64-linux"
-        ];
-        evalHosts = [
-          "gibson"
-          "macbook"
-        ];
+        description = "Skips a fastmcp test that fails on macOS, so mcp-nixos builds";
+        systems = [ "aarch64-darwin" ];
+        evalHosts = [ "macbook" ];
         trackingIssues = [
           {
-            repo = "NixOS/nixpkgs";
-            number = 607352;
+            repo = "PrefectHQ/fastmcp";
+            number = 8154;
           }
         ];
-        notes = "The issue only covers fastmcp. Before removing this, check that anthropic builds on macOS too, or keep that part.";
+        notes = "The issue is fastmcp's own, so closing it doesn't put the fix in nixpkgs. Before removing this, check that nixpkgs' mcp-nixos builds on macOS.";
       };
-      # mcp now stores an extra `issuer` field, which fastmcp 3.4.7's test
-      # compares against an exact list without it. fastmcp's main branch
-      # already expects the field.
-      # On macOS, a test in anthropic, which fastmcp's tests need, gets a
-      # timeout where it expects a refused connection. Linux has it cached,
-      # so it's left alone there.
-      # Both are overridden for mcp-nixos alone, which Claude Code runs and
-      # is their only user here.
-      overlay = _final: prev: {
-        mcp-nixos = prev.mcp-nixos.override {
-          python3Packages = prev.python3Packages.overrideScope (
-            _pyFinal: pyPrev:
-            {
-              fastmcp = pyPrev.fastmcp.overridePythonAttrs (old: {
-                disabledTests = (old.disabledTests or [ ]) ++ [ "test_storage_data_structure" ];
-              });
-            }
-            // prev.lib.optionalAttrs prev.stdenv.hostPlatform.isDarwin {
-              anthropic = pyPrev.anthropic.overridePythonAttrs (old: {
-                disabledTests = (old.disabledTests or [ ]) ++ [
-                  "test_aiohttp_refused_connection_is_not_a_timeout"
-                ];
-              });
-            }
-          );
+      # The test reads from a connection that Python may already have closed,
+      # and on macOS it usually has. Linux gets mcp-nixos from the public
+      # cache, so it's left alone there.
+      # Overridden for mcp-nixos alone, which Claude Code runs and is
+      # fastmcp's only user here.
+      overlay =
+        _final: prev:
+        prev.lib.optionalAttrs prev.stdenv.hostPlatform.isDarwin {
+          mcp-nixos = prev.mcp-nixos.override {
+            python3Packages = prev.python3Packages.overrideScope (
+              _pyFinal: pyPrev: {
+                fastmcp = pyPrev.fastmcp.overridePythonAttrs (old: {
+                  disabledTests = (old.disabledTests or [ ]) ++ [
+                    "test_rejects_unlisted_host_or_origin_for_open_session"
+                  ];
+                });
+              }
+            );
+          };
         };
-      };
     }
   ];
 }
