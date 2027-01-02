@@ -78,6 +78,11 @@ nix eval --raw .#darwinConfigurations.macbook.config.system.build.toplevel.drvPa
 nix flake check --no-write-lock-file --all-systems
 ```
 
+In a local Claude Code session, run `nix-eval` in place of `nix eval`. It
+takes the same arguments and works inside the Bash sandbox. Builds,
+`nix flake check` and `nix fmt` need the nix-daemon, which the sandbox
+blocks, so ask to run those outside it from the start.
+
 `nix flake check` evaluates the NixOS hosts, servers included, but skips
 darwin configurations, so evaluate the macbook separately whenever a
 change can reach it. The other checks, such as statix and shellcheck,
@@ -109,7 +114,7 @@ behaviour of the pinned version, read the module source from the locked
 input:
 
 ```bash
-nix eval --raw --impure --expr '(builtins.getFlake "git+file://'"$PWD"'").inputs.home-manager.outPath'
+nix eval --raw --impure --expr '(builtins.getFlake (toString ./.)).inputs.home-manager.outPath'
 ```
 
 ## Keeping these notes current
